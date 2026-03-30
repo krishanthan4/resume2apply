@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
           Privacy Policy
         </h1>
         <p className="text-slate-500 font-medium mb-12">
-          Last updated: March 23, 2026
+          Last updated: March 30, 2026
         </p>
 
         <div className="space-y-12">
@@ -35,11 +35,46 @@ export default function PrivacyPolicyPage() {
             <p className="text-slate-600 leading-relaxed mb-4">
               We collect personal information that you voluntarily provide to us when registering on the platform, expressing an interest in obtaining information about us or our products and services, or otherwise contacting us.
             </p>
-            <ul className="list-disc pl-6 space-y-2 text-slate-600">
+            <ul className="list-disc pl-6 space-y-4 text-slate-600 mb-8">
               <li><strong>Personal Data:</strong> Name, email address, password, and professional history (for resume generation).</li>
-              <li><strong>Credentials:</strong> If you connect your Gmail or Outlook account, we store necessary OAuth tokens to send emails on your behalf. These tokens are stored securely.</li>
+              <li><strong>Credentials:</strong> If you connect your Gmail or Outlook account, we store necessary OAuth tokens to send emails on your behalf. These tokens are stored securely and encrypted.</li>
               <li><strong>Usage Data:</strong> Information about your interactions with the platform.</li>
             </ul>
+
+            <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900 mb-4">Google API Scope Disclosure</h3>
+              <p className="text-slate-600 text-sm mb-4 leading-relaxed">
+                Resume2Apply request access to the following Google API scopes to provide core platform functionality:
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px] border-collapse">
+                  <thead className="text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+                    <tr>
+                      <th className="px-3 py-2 border-b border-slate-200">API / Scope</th>
+                      <th className="px-3 py-2 border-b border-slate-200">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-600">
+                    <tr>
+                      <td className="px-3 py-3 font-mono text-[11px]">.../auth/userinfo.email</td>
+                      <td className="px-3 py-3">See your primary Google Account email address</td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-3 font-mono text-[11px]">.../auth/userinfo.profile</td>
+                      <td className="px-3 py-3">See your personal info, including any personal info you&apos;ve made publicly available</td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-3 font-mono text-[11px]">openid</td>
+                      <td className="px-3 py-3">Associate you with your personal info on Google</td>
+                    </tr>
+                    <tr className="bg-blue-100/30">
+                      <td className="px-3 py-3 font-mono text-[11px] font-bold text-blue-700">.../auth/gmail.send (Sensitive)</td>
+                      <td className="px-3 py-3 font-bold text-slate-900">Send email on your behalf</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
 
           <section>
@@ -63,9 +98,17 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Third-Party Services</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Data Sharing, Transfer, and Disclosure</h2>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              We do not sell, trade, or otherwise transfer your personal information to outside parties. We only share, transfer, or disclose your data in the following limited circumstances:
+            </p>
+            <ul className="list-disc pl-6 space-y-2 text-slate-600 mb-4">
+              <li><strong>To Provide Services:</strong> We share data with trusted service providers who help us operate our platform (e.g., hosting providers like Vercel or database providers like MongoDB Atlas). These parties are bound by confidentiality agreements.</li>
+              <li><strong>Legal Requirements:</strong> We may disclose information if required to do so by law or in response to valid requests by public authorities.</li>
+              <li><strong>Business Transfers:</strong> If we are involved in a merger, acquisition, or asset sale, your personal information may be transferred as part of that transaction.</li>
+            </ul>
             <p className="text-slate-600 leading-relaxed">
-              Our platform integrates with third-party services like Google, Microsoft (Outlook), and Sanity. These services have their own privacy policies, and we encourage you to review them.
+              <strong>Google User Data Disclaimer:</strong> Resume2Apply does not share, transfer, or disclose Google user data to any third parties, except as strictly necessary to provide or improve the platform&apos;s core features (e.g., sending emails via the Gmail API), to comply with applicable laws, or as part of a merger or acquisition. We do not use or transfer Google user data for serving advertisements, including retargeting, personalized, or interest-based advertising. Our use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Google API Services User Data Policy</a>, including the Limited Use requirements.
             </p>
           </section>
 
