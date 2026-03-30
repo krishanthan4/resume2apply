@@ -107,9 +107,19 @@ export default function PrivacyPolicyPage() {
               <li><strong>Legal Requirements:</strong> We may disclose information if required to do so by law or in response to valid requests by public authorities.</li>
               <li><strong>Business Transfers:</strong> If we are involved in a merger, acquisition, or asset sale, your personal information may be transferred as part of that transaction.</li>
             </ul>
-            <p className="text-slate-600 leading-relaxed">
-              <strong>Google User Data Disclaimer:</strong> Resume2Apply does not share, transfer, or disclose Google user data to any third parties, except as strictly necessary to provide or improve the platform&apos;s core features (e.g., sending emails via the Gmail API), to comply with applicable laws, or as part of a merger or acquisition. We do not use or transfer Google user data for serving advertisements, including retargeting, personalized, or interest-based advertising. Our use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Google API Services User Data Policy</a>, including the Limited Use requirements.
-            </p>
+
+            <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100 mt-6">
+              <h3 className="text-lg font-bold text-blue-900 mb-3">Google Limited Use Disclosure</h3>
+              <p className="text-slate-700 text-sm leading-relaxed mb-4">
+                Regarding data obtained through Google OAuth, Resume2Apply strictly adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-blue-700 font-semibold underline">Google API Services User Data Policy</a>, including the Limited Use requirements.
+              </p>
+              <ul className="list-disc pl-6 space-y-3 text-slate-700 text-[13px]">
+                <li><strong>No Sharing/Transfer:</strong> We do not share, transfer, or disclose your Google user data to any third parties, except as strictly necessary to provide or improve the core features of our platform (e.g., sending emails via the Gmail API on your behalf), to comply with applicable laws, or as part of a merger or acquisition.</li>
+                <li><strong>No Advertising:</strong> We do not use or transfer Google user data for serving advertisements, including retargeting, personalized, or interest-based advertising.</li>
+                <li><strong>No Human Review:</strong> We do not allow humans to read your Google user data unless we have your affirmative agreement for specific messages, it is necessary for security purposes (e.g., investigating a bug or abuse), to comply with applicable laws, or for our internal operations and even then only when the data have been aggregated and anonymized.</li>
+                <li><strong>No AI Model Training:</strong> We do **NOT** use Google user data to train, retrain, or fine-tune Artificial Intelligence (AI) or Machine Learning (ML) models.</li>
+              </ul>
+            </div>
           </section>
 
           <section>
