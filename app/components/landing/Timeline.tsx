@@ -26,7 +26,7 @@ const TIMELINE_DATA = [
     side: "left"
   },
   {
-    title: "Schedule instead of applying at 8:58 AM everyday",
+    title: "Schedule instead of applying at 8:45 AM everyday",
     description: "Set your preferences, schedule your applications, and let the system do the work. Apply to your dream companies at the right time.",
     image: "/timeline_images/4.png", // Replace with relevant story images
     side: "right"

@@ -6,61 +6,51 @@ import { getEmailServiceForUser } from "@/app/utils/emailSending/EmailService";
 import { getSession } from "@/app/lib/auth";
 import User from "@/app/models/User";
 
-function getNextWorkDayMorning8_58(currentDate: Date): Date {
+const SMART_MORNING_HOUR = 8;
+const SMART_MORNING_MINUTE = 45;
+const SMART_LATE_MORNING_HOUR = 11;
+const SMART_LATE_MORNING_MINUTE = 58;
+
+function scheduleAt(date: Date, hour: number, minute: number): Date {
+  const scheduled = new Date(date);
+  scheduled.setHours(hour, minute, 0, 0);
+  return scheduled;
+}
+
+function getNextWorkDayMorning(currentDate: Date): Date {
   const date = new Date(currentDate);
   const day = date.getDay(); // 0 is Sunday, 6 is Saturday
 
-  if (day === 5) { // Friday
+  if (day === 5) {
     date.setDate(date.getDate() + 3);
-  } else if (day === 6) { // Saturday
+  } else if (day === 6) {
     date.setDate(date.getDate() + 2);
   } else {
     date.setDate(date.getDate() + 1);
   }
 
-  date.setHours(8, 58, 0, 0);
-  return date;
+  return scheduleAt(date, SMART_MORNING_HOUR, SMART_MORNING_MINUTE);
 }
 
 function calculateScheduleTime(): Date {
   const now = new Date();
   const day = now.getDay();
-  const hour = now.getHours();
+  const nextMorning = scheduleAt(now, SMART_MORNING_HOUR, SMART_MORNING_MINUTE);
+  const lateMorning = scheduleAt(now, SMART_LATE_MORNING_HOUR, SMART_LATE_MORNING_MINUTE);
 
-  // Weekend
   if (day === 0 || day === 6) {
-    return getNextWorkDayMorning8_58(now);
+    return getNextWorkDayMorning(now);
   }
 
-  // Office hours logic
-  if (hour < 8) {
-    // Early morning before office, set to 8:58 AM same morning
-    const scheduled = new Date(now);
-    scheduled.setHours(8, 58, 0, 0);
-    return scheduled;
-  } else if (hour >= 8 && hour < 12) {
-    // Current is Morning. "send it in the best time based on whether it is morning or evening"
-    // Let's schedule it to 11:58 AM if we're still before that, or add 1 hour
-    const scheduled = new Date(now);
-    scheduled.setHours(11, 58, 0, 0);
-    if (now > scheduled) {
-      now.setMinutes(now.getMinutes() + 15); // if it's already 11:58+, send in 15 mins
-      return now;
-    }
-    return scheduled;
-  } else if (hour >= 12 && hour < 17) {
-    // Current is Afternoon. Let's schedule to 15:58 (3:58 PM)
-    const scheduled = new Date(now);
-    scheduled.setHours(15, 58, 0, 0);
-    if (now > scheduled) {
-      now.setMinutes(now.getMinutes() + 15);
-      return now;
-    }
-    return scheduled;
-  } else {
-    // After 17:00 (5 PM), schedule next morning 8:58 AM (skips weekends properly)
-    return getNextWorkDayMorning8_58(now);
+  if (now <= nextMorning) {
+    return nextMorning;
   }
+
+  if (now <= lateMorning) {
+    return lateMorning;
+  }
+
+  return getNextWorkDayMorning(now);
 }
 
 export async function POST(
@@ -195,11 +185,18 @@ export async function POST(
     if (!sendImmediately) {
       if (customScheduleTime) {
         scheduledTime = new Date(customScheduleTime);
+        if (isNaN(scheduledTime.getTime())) {
+          return NextResponse.json({ success: false, error: "Invalid custom schedule time" }, { status: 400 });
+        }
+        const now = new Date();
+        if (scheduledTime <= now) {
+          return NextResponse.json({ success: false, error: "Custom schedule time must be in the future" }, { status: 400 });
+        }
         resendOptions.scheduled_at = scheduledTime.toISOString();
       } else {
         scheduledTime = calculateScheduleTime();
         // Resend allows scheduling up to 72 hours.
-        // E.g. Friday 6pm scheduling for Monday 9am is max ~63 hours, perfectly fitting within 72 hrs.
+        // E.g. Friday 6pm scheduling for Monday 8:45am is max ~63 hours, perfectly fitting within 72 hrs.
         resendOptions.scheduled_at = scheduledTime.toISOString();
       }
     }
