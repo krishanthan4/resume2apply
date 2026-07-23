@@ -18,6 +18,8 @@ const ResumeDocument = ({ config, type, isEditor = false }: { config: any, type:
   // In the custom builder, some personalDetails might be flat on config so merge them
   const common = { 
     ...config?.personalDetails, 
+    jobTitle: config.jobTitle !== undefined ? config.jobTitle : config?.personalDetails?.jobTitle,
+    showJobTitle: config.showJobTitle !== false,
     enableIcons: config.enableIcons !== undefined ? config.enableIcons : true,
     showPhoneNumber: config.showPhoneNumber !== false,
     showWebsite: config.showWebsite !== false,
@@ -30,7 +32,7 @@ const ResumeDocument = ({ config, type, isEditor = false }: { config: any, type:
   // General limit config
   const maxExperienceBullets = config?.maxExperienceBullets ?? (isSingle ? 3 : 7);
   const maxProjectBullets = config?.maxProjectBullets ?? (isSingle ? 3 : 4);
-  const maxProjects = config?.maxProjects ?? (isSingle ? 2 : 4);
+  const maxProjects = isSingle ? 2 : (config?.maxProjects ?? 4);
 
   const expBulletsEnabled = true;
   const projectBulletsEnabled = true;

@@ -51,6 +51,11 @@ export default function CustomResumeBuilderPage() {
     showGithub: true,
     showLinkedin: true,
     showExecutiveSummary: true,
+    jobTitle: "",
+    showJobTitle: true,
+    showProjectTechStack: true,
+    showProjectGithub: true,
+    showProjectLive: true,
     sidebarWidth: 384,
     type: "detailed",
     execTemplateId: "",
@@ -66,6 +71,12 @@ export default function CustomResumeBuilderPage() {
         if (data.success) {
           setResumeData(data.resumeData);
           setExecTemplates(data.execTemplates || []);
+          if (data.resumeData?.personalDetails?.jobTitle) {
+            setConfig((prev) => ({
+              ...prev,
+              jobTitle: data.resumeData.personalDetails.jobTitle,
+            }));
+          }
           if (data.resumeData?.education?.enableDate !== undefined) {
             setConfig((prev) => ({
               ...prev,

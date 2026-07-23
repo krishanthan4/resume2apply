@@ -11,7 +11,7 @@ export async function GET() {
     }
 
     await dbConnect();
-    const templates = await ExecutiveSummaryTemplate.find({ userId: session.userId }, '_id title');
+    const templates = await ExecutiveSummaryTemplate.find({ userId: session.userId }).sort({ updatedAt: -1 });
     return NextResponse.json({ success: true, data: templates });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

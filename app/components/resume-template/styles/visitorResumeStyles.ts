@@ -60,6 +60,14 @@ const getStyles = (configStyles: any) => {
       marginBottom: headerNameMarginBottom,
       textTransform: "uppercase",
     },
+    headerJobTitle: {
+      fontSize: fontSizeTitle ? fontSizeTitle + 0.5 : 12.5,
+      fontWeight: "bold",
+      color: configStyles?.titleColor || "#000000",
+      textAlign: "center",
+      marginBottom: headerNameMarginBottom,
+      marginTop: -2,
+    },
     sectionTitleBox: {
       borderTopWidth: configStyles?.dividerPosition === "top" ? 1 : 0,
       borderBottomWidth: configStyles?.dividerPosition === "bottom" ? 1 : 0,

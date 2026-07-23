@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import TemplateCreator from "./TemplateCreator";
 import ExecutiveSummaryTemplateSeletor from "./Selectors/ExecutiveSummaryTemplateSeletor";
+import ExecSummaryTemplatesModal from "./ExecSummaryTemplatesModal";
 import { Input } from "@/app/components/ui/Input";
 import { Label } from "@/app/components/ui/Label";
 import { Button } from "@/app/components/ui";
-
 
 interface TemplatesTabContentProps {
   config: any;
@@ -22,6 +22,7 @@ export default function TemplatesTabContent({
   refreshTemplates,
 }: TemplatesTabContentProps) {
   const [showTemplateCreator, setShowTemplateCreator] = useState(false);
+  const [showExecModal, setShowExecModal] = useState(false);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -34,7 +35,7 @@ export default function TemplatesTabContent({
           className="btn-secondary"
           style={{ padding: "4px 8px", fontSize: 11 }}
         >
-          <Plus size={12} /> New Template
+          <Plus size={12} /> Quick Template
         </Button>
       </div>
 
@@ -69,8 +70,20 @@ export default function TemplatesTabContent({
           />
         </div>
         
-        <ExecutiveSummaryTemplateSeletor config={config} setConfig={setConfig} execTemplates={execTemplates} />
+        <ExecutiveSummaryTemplateSeletor
+          config={config}
+          setConfig={setConfig}
+          execTemplates={execTemplates}
+          onOpenManageModal={() => setShowExecModal(true)}
+        />
       </div>
+
+      {showExecModal && (
+        <ExecSummaryTemplatesModal
+          onClose={() => setShowExecModal(false)}
+          onTemplatesUpdated={refreshTemplates}
+        />
+      )}
     </div>
   );
 }

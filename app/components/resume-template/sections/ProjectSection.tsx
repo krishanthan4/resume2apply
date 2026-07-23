@@ -5,8 +5,9 @@ function ProjectSection({ styles, config, projectsLimit, projectBulletsEnabled, 
    <View>
              <View style={styles.sectionTitleBox}><Text style={styles.sectionTitle}>Projects</Text></View>
              {config?.projects?.slice(0, projectsLimit).map((proj: any, i: number) => {
-                const showGithub = config?.projectsConfig?.linkDisplay === 'Both' || config?.projectsConfig?.linkDisplay === 'GitHub Only';
-                const showLive = config?.projectsConfig?.linkDisplay === 'Both' || config?.projectsConfig?.linkDisplay === 'Live Only';
+                const showGithub = config?.showProjectGithub !== false && (config?.projectsConfig?.linkDisplay === undefined || config?.projectsConfig?.linkDisplay === 'Both' || config?.projectsConfig?.linkDisplay === 'GitHub Only');
+                const showLive = config?.showProjectLive !== false && (config?.projectsConfig?.linkDisplay === undefined || config?.projectsConfig?.linkDisplay === 'Both' || config?.projectsConfig?.linkDisplay === 'Live Only');
+                const showTechStack = config?.showProjectTechStack !== false && config?.projectsConfig?.enableTechStack !== false;
                 const achievements = projectBulletsLimit ? proj.description?.slice(0, projectBulletsLimit) : proj.description;
 
                 return (
@@ -23,7 +24,7 @@ function ProjectSection({ styles, config, projectsLimit, projectBulletsEnabled, 
                       </View>
                     </View>
                     
-                    {config?.projectsConfig?.enableTechStack && proj.techStack && (
+                    {showTechStack && proj.techStack && (
                        <View style={styles.techStackRow}>
                          <Text style={styles.bulletLabel}>•</Text>
                          <Text style={styles.bulletText}>Tech stack: {proj.techStack}</Text>

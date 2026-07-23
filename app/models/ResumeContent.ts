@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const PersonalDetailsSchema = new mongoose.Schema({
     name: String,
+    jobTitle: String,
     phone: {
         number: String,
     },
@@ -51,6 +52,7 @@ const ResumeContentSchema = new mongoose.Schema(
         customSkillBullet1: String,
         customSkillBullet2: String,
         educations: [EducationSchema],
+        maxProjects: Number,
     },
     { timestamps: true }
 );

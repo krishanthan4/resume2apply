@@ -5,6 +5,7 @@ import { Hero } from "../../components/landing/Hero";
 import { Timeline } from "../../components/landing/Timeline";
 import { Comparison } from "../../components/landing/Comparison";
 import { FAQ } from "../../components/landing/FAQ";
+import { Reviews } from "../../components/landing/Reviews";
 import { Footer } from "../../components/landing/Footer";
 import DemoVideo from "@/app/components/landing/DemoVideo";
 
@@ -16,6 +17,7 @@ export default function LandingPage() {
       <DemoVideo />
       <Timeline />
       <Comparison />
+      <Reviews />
       <FAQ />
       <Footer />
     </div>

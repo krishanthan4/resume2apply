@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Save, Plus, Trash2, Loader2 } from "lucide-react";
 import { Input } from "@/app/components/ui/Input";
 import { TextArea } from "@/app/components/ui/TextArea";
@@ -9,12 +10,15 @@ import { Button } from "@/app/components/ui";
 
 
 export default function CoverLetterTemplatesModal({ onClose }: { onClose: () => void }) {
+  const [mounted, setMounted] = useState(false);
   const [templates, setTemplates] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+
+  useEffect(() => { setMounted(true); }, []);
 
   const fetchTemplates = async () => {
     setIsLoading(true);
@@ -70,9 +74,11 @@ export default function CoverLetterTemplatesModal({ onClose }: { onClose: () => 
     fontFamily: "inherit",
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/40 backdrop-blur-[4px]"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/40 backdrop-blur-[4px]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-white border border-zinc-200 rounded-2xl w-full max-w-[900px] h-[90vh] md:h-[80vh] flex flex-col md:flex-row overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.12)]">
@@ -203,6 +209,7 @@ export default function CoverLetterTemplatesModal({ onClose }: { onClose: () => 
           </form>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

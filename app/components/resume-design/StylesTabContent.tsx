@@ -12,6 +12,8 @@ interface StylesTabContentProps {
 }
 
 export default function StylesTabContent({ config, setConfig }: StylesTabContentProps) {
+  const isDetailedStyle = config?.type === "detailed" || config?.type === "downloadable_detailed";
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       {/* Section: Typography & Spacing */}
@@ -44,6 +46,26 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
           <RadiusLine label="Section Title Margin Top" value={config.sectionTitleBoxMarginTop} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxMarginTop: v })} />
           <RadiusLine label="Section Title Margin Bottom" value={config.sectionTitleBoxMarginBottom} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxMarginBottom: v })} />
           <RadiusLine label="Section Title Padding Top" value={config.sectionTitleBoxPaddingTop} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxPaddingTop: v })} />
+          {isDetailedStyle && (
+            <RadiusLine label="Max Projects (Detailed CV)" value={config.maxProjects ?? 4} min={1} max={10} step={1} onChange={(v) => setConfig({ ...config, maxProjects: v })} />
+          )}
+          {!isDetailedStyle && (
+            <div style={{ fontSize: 12, color: "#71717a", marginTop: 6 }}>
+              Max projects is applied only for Detailed CV styles.
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 3 }}>
+          <Label style={{ fontSize: 12, fontWeight: 500, color: "#52525b" }}>Job Title (Under Name)</Label>
+          <Input
+            type="text"
+            value={config.jobTitle || ""}
+            placeholder="e.g. Senior Software Engineer"
+            onChange={(e) => setConfig({ ...config, jobTitle: e.target.value })}
+            className="input-field"
+            style={{ padding: "8px 10px", fontSize: 13 }}
+          />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 3 }}>
@@ -74,12 +96,17 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
               showGithub: true,
               showLinkedin: true,
               showExecutiveSummary: true,
+              showJobTitle: true,
+              showProjectTechStack: true,
+              showProjectGithub: true,
+              showProjectLive: true,
               noHyperlinks: false,
               dividerPosition: "top",
               borderColor: "#707070",
           })} 
         />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <ToggleOption label="Job Title" checked={config.showJobTitle !== false} onChange={(v) => setConfig({ ...config, showJobTitle: v })} />
           <ToggleOption label="Personal Icons" checked={config.enableIcons} onChange={(v) => setConfig({ ...config, enableIcons: v })} />
           <ToggleOption label="Underline Links" checked={config.underlineLinks} onChange={(v) => setConfig({ ...config, underlineLinks: v })} />
           <ToggleOption label="Uppercase Titles" checked={config.sectionTitlesUppercase} onChange={(v) => setConfig({ ...config, sectionTitlesUppercase: v })} />
@@ -90,6 +117,9 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
           <ToggleOption label="GitHub" checked={config.showGithub} onChange={(v) => setConfig({ ...config, showGithub: v })} />
           <ToggleOption label="LinkedIn" checked={config.showLinkedin} onChange={(v) => setConfig({ ...config, showLinkedin: v })} />
           <ToggleOption label="Exec Summary" checked={config.showExecutiveSummary} onChange={(v) => setConfig({ ...config, showExecutiveSummary: v })} />
+          <ToggleOption label="Proj Tech Stack" checked={config.showProjectTechStack !== false} onChange={(v) => setConfig({ ...config, showProjectTechStack: v, projectsConfig: { ...config.projectsConfig, enableTechStack: v } })} />
+          <ToggleOption label="Proj GitHub Link" checked={config.showProjectGithub !== false} onChange={(v) => setConfig({ ...config, showProjectGithub: v })} />
+          <ToggleOption label="Proj Live Link" checked={config.showProjectLive !== false} onChange={(v) => setConfig({ ...config, showProjectLive: v })} />
           <ToggleOption label="No Hyperlinks" checked={config.noHyperlinks} onChange={(v) => setConfig({ ...config, noHyperlinks: v })} />
         </div>
       </div>

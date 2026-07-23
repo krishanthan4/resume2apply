@@ -5,6 +5,7 @@ import { Plus, Loader2, FileText, Search } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import JobDetailModal from "@/app/components/job-apply/JobDetailModal";
 import CoverLetterTemplatesModal from "@/app/components/job-apply/CoverLetterTemplatesModal";
+import ExecSummaryTemplatesModal from "@/app/components/resume-design/ExecSummaryTemplatesModal";
 import KanbanColumn from "@/app/components/job-apply/KanbanColumn";
 import AddJobModal from "@/app/components/job-apply/AddJobModal";
 import { Button } from "@/app/components/ui/Button";
@@ -22,6 +23,7 @@ function JobApplyKanbanContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false);
+  const [isExecSummaryModalOpen, setIsExecSummaryModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
@@ -159,6 +161,14 @@ function JobApplyKanbanContent() {
             >
               <FileText size={14} /> Cover Letters
             </Button>
+
+            <Button
+              variant="outline"
+              className="text-[13px] min-w-max py-2 px-[14px]"
+              onClick={() => setIsExecSummaryModalOpen(true)}
+            >
+              <FileText size={14} /> Exec Summaries
+            </Button>
           </div>
         </div>
       </div>
@@ -241,6 +251,9 @@ function JobApplyKanbanContent() {
       )}
       {isCoverLetterModalOpen && (
         <CoverLetterTemplatesModal onClose={() => setIsCoverLetterModalOpen(false)} />
+      )}
+      {isExecSummaryModalOpen && (
+        <ExecSummaryTemplatesModal onClose={() => setIsExecSummaryModalOpen(false)} />
       )}
       {selectedJob && (
         <JobDetailModal
