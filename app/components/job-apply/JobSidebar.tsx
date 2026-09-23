@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { X, Mail, CalendarClock } from "lucide-react";
+import { X, Mail, CalendarClock, FileText } from "lucide-react";
 import { Label, Select, Input } from "@/app/components/ui";
 
 export default function JobSidebar({
@@ -17,7 +17,43 @@ export default function JobSidebar({
   handleSendEmail,
   isCancelling,
   handleCancelEmail,
+  isTailoring,
+  handleTailorApplication,
+  onCvUpload,
+  onRemoveCv,
 }: any) {
+  const hasAttachedCv = Boolean(formData.cvAttachment?.dataUrl || formData.cvAttachment?.fileName);
+
+  const downloadCv = () => {
+    const attachment = formData.cvAttachment;
+    if (!attachment?.dataUrl) return;
+
+    const link = document.createElement("a");
+    link.href = attachment.dataUrl;
+    link.download = attachment.fileName || formData.resumeFileName || "attached-cv.pdf";
+    link.click();
+  };
+
+  const viewCv = () => {
+    const attachment = formData.cvAttachment;
+    if (!attachment?.dataUrl) return;
+    try {
+      const arr = attachment.dataUrl.split(",");
+      const mime = arr[0].match(/:(.*?);/)?.[1] || attachment.mimeType || "application/pdf";
+      const bstr = atob(arr[1] || arr[0]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      const blob = new Blob([u8arr], { type: mime });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, "_blank");
+    } catch {
+      downloadCv();
+    }
+  };
+
   return (
     <div className="md:w-[240px] w-full shrink-0 flex flex-col gap-3.5">
       <div className=" border border-zinc-200 rounded-xl p-4 flex flex-col gap-3.5">
@@ -26,12 +62,21 @@ export default function JobSidebar({
         </h3>
 
         <div>
-          <Label>Cover Letter</Label>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <Label className="mb-0">Cover Letter</Label>
+            <button
+              type="button"
+              onClick={handleTailorApplication}
+              disabled={isTailoring || !formData.jobDescription || formData.jobDescription.trim().length < 50}
+              className="bg-transparent border-none cursor-pointer text-[10px] font-medium text-violet-600 hover:text-violet-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+            </button>
+          </div>
           <Select
             value={formData.coverLetterId || ""}
             onChange={(e) => handleChange("coverLetterId", e.target.value)}
           >
-            <option  value="">— None —</option>
+            <option value="">— None —</option>
             {templates.map((t: any) => (
               <option key={t._id} value={t._id}>
                 {t.name}
@@ -41,7 +86,16 @@ export default function JobSidebar({
         </div>
 
         <div>
-          <Label>Executive Summary</Label>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <Label className="mb-0">Executive Summary</Label>
+            <button
+              type="button"
+              onClick={handleTailorApplication}
+              disabled={isTailoring || !formData.jobDescription || formData.jobDescription.trim().length < 50}
+              className="bg-transparent border-none cursor-pointer text-[10px] font-medium text-violet-600 hover:text-violet-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+            </button>
+          </div>
           <Select
             value={formData.execSummaryId || ""}
             onChange={(e) => handleChange("execSummaryId", e.target.value)}
@@ -53,7 +107,9 @@ export default function JobSidebar({
               </option>
             ))}
           </Select>
-          {formData.resumeData?.customData && (
+          {hasAttachedCv ? (
+            null
+          ) : formData.resumeData?.customData && (
             <div className="mt-2 text-[11px] text-zinc-500 flex justify-between items-center bg-zinc-100 px-2.5 py-1.5 rounded-md">
               <span>Custom CV attached</span>
               <button
@@ -68,8 +124,71 @@ export default function JobSidebar({
         </div>
 
         <div>
+          <Label>CV attachment</Label>
+          <div className="mt-1 flex flex-col gap-2">
+            <label className="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-100">
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (file) {
+                    if (hasAttachedCv) {
+                      onRemoveCv?.();
+                    }
+                    onCvUpload?.(file);
+                  }
+                  e.target.value = "";
+                }}
+              />
+              {hasAttachedCv ? "Replace attached CV" : "Upload CV file"}
+            </label>
+
+            {hasAttachedCv && (
+              <div className="flex flex-col gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-[11px] text-zinc-700">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 font-medium text-emerald-900">
+                    <span className="truncate">
+                      {formData.cvAttachment?.fileName || formData.resumeFileName || "Attached CV"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {formData.cvAttachment?.dataUrl && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={viewCv}
+                          className="bg-transparent border-none cursor-pointer text-blue-600 hover:text-blue-700"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={downloadCv}
+                          className="bg-transparent border-none cursor-pointer text-blue-600 hover:text-blue-700"
+                        >
+                          Download
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onRemoveCv}
+                      className="bg-transparent border-none cursor-pointer text-red-500 hover:text-red-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div>
           <Label>Resume File Name</Label>
-          <Input 
+          <Input
             value={formData.resumeFileName || ""}
             onChange={(e) => handleChange("resumeFileName", e.target.value)}
             placeholder="e.g. name__company__resume.pdf"
@@ -114,8 +233,8 @@ export default function JobSidebar({
           {isSending
             ? "Processing…"
             : scheduleOption === "immediate"
-            ? "Send now"
-            : "Schedule email"}
+              ? "Send now"
+              : "Schedule email"}
         </button>
 
         {formData.scheduledEmailDate && (

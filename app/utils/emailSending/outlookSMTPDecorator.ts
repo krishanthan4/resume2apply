@@ -58,7 +58,7 @@ export class OutlookOAuthService implements IEmailService {
                     attachments: attachments?.map(att => ({
                         "@odata.type": "#microsoft.graph.fileAttachment",
                         name: att.filename,
-                        contentType: "application/pdf",
+                        contentType: att.contentType || "application/pdf",
                         contentBytes: att.content,
                     })),
                 },

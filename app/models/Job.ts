@@ -29,7 +29,15 @@ const JobSchema = new mongoose.Schema(
     },
     coverLetterId: { type: mongoose.Schema.Types.ObjectId, ref: "CoverLetterTemplate" },
     execSummaryId: { type: String },
+    tailoredExecutiveSummary: { type: String },
+    tailoredCoverLetter: { type: String },
+    aiTailoringId: { type: mongoose.Schema.Types.ObjectId, ref: "ApplicationTailoring" },
     resumeFileName: { type: String },
+    cvAttachment: {
+      fileName: { type: String },
+      mimeType: { type: String },
+      dataUrl: { type: String },
+    },
     scheduledEmailDate: { type: Date }, // For tracking scheduled times
 
     scheduleStatus: { type: String, enum: ["pending", "sent", "cancelled"] },

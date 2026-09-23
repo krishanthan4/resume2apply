@@ -106,79 +106,106 @@ export async function POST(
     const user = await User.findById(session.userId);
     const userName = user?.name || "Candidate";
 
-    // Attach CV dynamically
-    // Call the internal resume API to generate PDF base64
-    try {
-      const proto = request.headers.get("x-forwarded-proto") || "http";
-      const host = request.headers.get("host");
-
-      let resumePdfRes;
-
-      if (job.resumeData && job.resumeData.customData) {
-        // We have a fully customized payload built from /custom-resume-design
-        const resumeUrl = `${proto}://${host}/api/resume/preview`;
-
-        let payload = { ...job.resumeData.customData };
-        // If there's an explicit override in the kanban board (execSummaryId)
-        if (job.execSummaryId) {
-          // We need to fetch that template text to override the payload
-          try {
-            const ExecutiveSummaryTemplate = require("@/app/models/ExecutiveSummaryTemplate").default;
-            const execData = await ExecutiveSummaryTemplate.findOne({ _id: job.execSummaryId, userId: session.userId }).lean();
-            if (execData && (execData.detailedSummary || execData.shortSummary)) {
-              payload.selectedExecutiveSummaryText = execData.detailedSummary || execData.shortSummary;
-            }
-          } catch (e) { }
-        }
-
-        resumePdfRes = await fetch(resumeUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-      } else {
-        // Fallback to the standard GET generating a default CV
-        let resumeUrl = `${proto}://${host}/api/resume?type=detailed`;
-        if (job.execSummaryId) {
-          resumeUrl += `&execSummaryId=${job.execSummaryId}`;
-        }
-        // Note: For internal fetch, we might need to pass session cookie if needed, 
-        // but here it's likely just a public-ish generator or needs bearer.
-        const cookie = request.headers.get("cookie");
-        resumePdfRes = await fetch(resumeUrl, {
-          headers: cookie ? { "Cookie": cookie } : {}
-        });
+    // 1. If job has an attached CV file, use it directly instead of generating one
+    const cvAttachment = body.cvAttachment || job.cvAttachment;
+    if (cvAttachment && cvAttachment.dataUrl) {
+      let base64Pdf = cvAttachment.dataUrl;
+      if (base64Pdf.includes(",")) {
+        base64Pdf = base64Pdf.split(",")[1];
       }
 
-      if (resumePdfRes.ok) {
-        const arrayBuffer = await resumePdfRes.arrayBuffer();
-        const base64Pdf = Buffer.from(arrayBuffer).toString("base64");
+      let customName = body.resumeFileName || job.resumeFileName || cvAttachment.fileName;
+      let finalFileName;
 
-        // Use custom filename if provided, otherwise standard format
-        let customName = body.resumeFileName || job.resumeFileName;
-        let finalFileName;
+      if (customName && customName.trim()) {
+        finalFileName = customName.trim().replace(/\s+/g, '_');
+        if (!/\.[a-zA-Z0-9]+$/.test(finalFileName)) {
+          const origExt = cvAttachment.fileName?.match(/\.[a-zA-Z0-9]+$/)?.[0] || ".pdf";
+          finalFileName += origExt;
+        }
+      } else {
+        finalFileName = cvAttachment.fileName || `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
+      }
 
-        if (customName && customName.trim()) {
-          finalFileName = customName.trim().replace(/\s+/g, '_');
-          if (!finalFileName.toLowerCase().endsWith('.pdf')) {
-            finalFileName += '.pdf';
+      resendOptions.attachments = [
+        {
+          filename: finalFileName,
+          content: base64Pdf,
+          contentType: cvAttachment.mimeType || "application/pdf",
+        },
+      ];
+    } else {
+      // 2. Fallback: dynamically generate CV PDF
+      try {
+        const proto = request.headers.get("x-forwarded-proto") || "http";
+        const host = request.headers.get("host");
+
+        let resumePdfRes;
+
+        if (job.resumeData && job.resumeData.customData) {
+          // We have a fully customized payload built from /custom-resume-design
+          const resumeUrl = `${proto}://${host}/api/resume/preview`;
+
+          let payload = { ...job.resumeData.customData };
+          // If there's an explicit override in the kanban board (execSummaryId)
+          if (job.execSummaryId) {
+            // We need to fetch that template text to override the payload
+            try {
+              const ExecutiveSummaryTemplate = require("@/app/models/ExecutiveSummaryTemplate").default;
+              const execData = await ExecutiveSummaryTemplate.findOne({ _id: job.execSummaryId, userId: session.userId }).lean();
+              if (execData && (execData.detailedSummary || execData.shortSummary)) {
+                payload.selectedExecutiveSummaryText = execData.detailedSummary || execData.shortSummary;
+              }
+            } catch (e) { }
           }
+
+          resumePdfRes = await fetch(resumeUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
         } else {
-          finalFileName = `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
+          // Fallback to the standard GET generating a default CV
+          let resumeUrl = `${proto}://${host}/api/resume?type=detailed`;
+          if (job.execSummaryId) {
+            resumeUrl += `&execSummaryId=${job.execSummaryId}`;
+          }
+          const cookie = request.headers.get("cookie");
+          resumePdfRes = await fetch(resumeUrl, {
+            headers: cookie ? { "Cookie": cookie } : {}
+          });
         }
 
-        resendOptions.attachments = [
-          {
-            filename: finalFileName,
-            content: base64Pdf,
-          },
-        ];
-      } else {
-        console.error("Failed PDF generation status: ", resumePdfRes.status);
+        if (resumePdfRes.ok) {
+          const arrayBuffer = await resumePdfRes.arrayBuffer();
+          const base64Pdf = Buffer.from(arrayBuffer).toString("base64");
+
+          // Use custom filename if provided, otherwise standard format
+          let customName = body.resumeFileName || job.resumeFileName;
+          let finalFileName;
+
+          if (customName && customName.trim()) {
+            finalFileName = customName.trim().replace(/\s+/g, '_');
+            if (!finalFileName.toLowerCase().endsWith('.pdf')) {
+              finalFileName += '.pdf';
+            }
+          } else {
+            finalFileName = `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
+          }
+
+          resendOptions.attachments = [
+            {
+              filename: finalFileName,
+              content: base64Pdf,
+            },
+          ];
+        } else {
+          console.error("Failed PDF generation status: ", resumePdfRes.status);
+        }
+      } catch (e) {
+        console.log("Failed to fetch/attach CV PDF:", e);
       }
-    } catch (e) {
-      console.log("Failed to fetch/attach CV PDF:", e);
     }
 
 

@@ -25,6 +25,7 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
   const [isSending, setIsSending] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isFetchingContacts, setIsFetchingContacts] = useState(false);
+  const [isTailoring, setIsTailoring] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [userConnection, setUserConnection] = useState<any>(null);
 
@@ -65,13 +66,50 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
     handleChange("contacts", newContacts);
   };
 
+  const handleCvUpload = async (file: File | null) => {
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      setFormData((prev: any) => ({
+        ...prev,
+        cvAttachment: {
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          dataUrl,
+        },
+        resumeFileName: file.name,
+        resumeData: prev.resumeData
+          ? { ...prev.resumeData, customData: null }
+          : null,
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveCv = () => {
+    setFormData((prev: any) => ({
+      ...prev,
+      cvAttachment: null,
+      resumeFileName: "",
+      resumeData: prev.resumeData ? { ...prev.resumeData, customData: null } : null,
+    }));
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
+      const payload = {
+        ...formData,
+        cvAttachment: formData.cvAttachment || null,
+        resumeData: formData.resumeData || null,
+      };
+
       const res = await fetch(`/api/jobs/${job._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (json.success) { onUpdate(json.data); onClose(); }
@@ -101,6 +139,7 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
           customScheduleTime: scheduleOption === "custom" ? customTime : null,
           coverLetterId: formData.coverLetterId,
           resumeFileName: formData.resumeFileName,
+          cvAttachment: formData.cvAttachment,
         }),
       });
       const json = await res.json();
@@ -142,6 +181,44 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
       toast.error("Something went wrong");
     }
   }
+
+  const handleTailorApplication = async () => {
+    if (!formData.jobDescription || formData.jobDescription.trim().length < 50) {
+      toast.error("Add a detailed job description before tailoring.");
+      return;
+    }
+
+    setIsTailoring(true);
+    try {
+      const res = await fetch("/api/application-tailoring", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobDescription: formData.jobDescription,
+          jobId: job._id,
+        }),
+      });
+
+      const json = await res.json();
+      if (!json.success) {
+        toast.error(json.error || "AI tailoring failed.");
+        return;
+      }
+
+      toast.success("AI-tailored summary and cover letter saved.");
+      setFormData((prev: any) => ({
+        ...prev,
+        tailoredExecutiveSummary: json.data.generatedExecutiveSummary,
+        tailoredCoverLetter: json.data.generatedCoverLetter,
+        aiTailoringId: json.data.tailoringId,
+      }));
+    } catch (error) {
+      toast.error("Something went wrong while tailoring your application.");
+      console.error(error);
+    } finally {
+      setIsTailoring(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -190,6 +267,10 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
               handleSendEmail={handleSendEmail}
               isCancelling={isCancelling}
               handleCancelEmail={handleCancelEmail}
+              isTailoring={isTailoring}
+              handleTailorApplication={handleTailorApplication}
+              onCvUpload={handleCvUpload}
+              onRemoveCv={handleRemoveCv}
             />
           </div>
         </div>
