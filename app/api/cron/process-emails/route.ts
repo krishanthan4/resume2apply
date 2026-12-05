@@ -62,60 +62,87 @@ export async function GET(request: Request) {
                     }
                 }
 
-                // Prepare Attachments (Dynamic PDF Generation)
-                // We need to fetch the resume PDF. Since this is a server-side route, 
-                // we call the internal resume API using the protocol/host.
+                // Prepare Attachments
                 let attachments: any[] = [];
                 try {
-                    const proto = process.env.NODE_ENV === "production" ? "https" : "http";
-                    const host = process.env.NEXT_PUBLIC_BASE_URL?.split("://")[1] || "localhost:3000";
+                    const userName = user.name || "Candidate";
 
-                    let resumeUrl;
-                    let payload: any = null;
-
-                    if (job.resumeData && job.resumeData.customData) {
-                        resumeUrl = `${proto}://${host}/api/resume/preview`;
-                        payload = { ...job.resumeData.customData };
-
-                        if (job.execSummaryId) {
-                            try {
-                                const ExecutiveSummaryTemplate = require("@/app/models/ExecutiveSummaryTemplate").default;
-                                const execData = await ExecutiveSummaryTemplate.findOne({ _id: job.execSummaryId, userId: job.userId }).lean();
-                                if (execData && (execData.detailedSummary || execData.shortSummary)) {
-                                    payload.selectedExecutiveSummaryText = execData.detailedSummary || execData.shortSummary;
-                                }
-                            } catch (e) { }
+                    // 1. If job has an attached CV file, use it directly instead of generating one
+                    if (job.cvAttachment && job.cvAttachment.dataUrl) {
+                        let base64Pdf = job.cvAttachment.dataUrl;
+                        if (base64Pdf.includes(",")) {
+                            base64Pdf = base64Pdf.split(",")[1];
                         }
-                    } else {
-                        resumeUrl = `${proto}://${host}/api/resume?type=detailed&userId=${job.userId}`;
-                        if (job.execSummaryId) resumeUrl += `&execSummaryId=${job.execSummaryId}`;
-                    }
 
-                    const resumePdfRes = await fetch(resumeUrl, {
-                        method: payload ? "POST" : "GET",
-                        headers: { "Content-Type": "application/json" },
-                        body: payload ? JSON.stringify(payload) : null,
-                    });
-
-                    if (resumePdfRes.ok) {
-                        const arrayBuffer = await resumePdfRes.arrayBuffer();
-                        const base64Pdf = Buffer.from(arrayBuffer).toString("base64");
-
-                        const userName = user.name || "Candidate";
-                        const customName = job.resumeFileName;
+                        const customName = job.resumeFileName || job.cvAttachment.fileName;
                         let finalFileName;
 
                         if (customName && customName.trim()) {
                             finalFileName = customName.trim().replace(/\s+/g, '_');
-                            if (!finalFileName.toLowerCase().endsWith('.pdf')) finalFileName += '.pdf';
+                            if (!/\.[a-zA-Z0-9]+$/.test(finalFileName)) {
+                                const origExt = job.cvAttachment.fileName?.match(/\.[a-zA-Z0-9]+$/)?.[0] || ".pdf";
+                                finalFileName += origExt;
+                            }
                         } else {
-                            finalFileName = `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
+                            finalFileName = job.cvAttachment.fileName || `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
                         }
 
-                        attachments = [{ filename: finalFileName, content: base64Pdf }];
+                        attachments = [{
+                            filename: finalFileName,
+                            content: base64Pdf,
+                            contentType: job.cvAttachment.mimeType || "application/pdf",
+                        }];
+                    } else {
+                        // 2. Fallback: dynamically generate CV PDF
+                        const proto = process.env.NODE_ENV === "production" ? "https" : "http";
+                        const host = process.env.NEXT_PUBLIC_BASE_URL?.split("://")[1] || "localhost:3000";
+
+                        let resumeUrl;
+                        let payload: any = null;
+
+                        if (job.resumeData && job.resumeData.customData) {
+                            resumeUrl = `${proto}://${host}/api/resume/preview`;
+                            payload = { ...job.resumeData.customData };
+
+                            if (job.execSummaryId) {
+                                try {
+                                    const ExecutiveSummaryTemplate = require("@/app/models/ExecutiveSummaryTemplate").default;
+                                    const execData = await ExecutiveSummaryTemplate.findOne({ _id: job.execSummaryId, userId: job.userId }).lean();
+                                    if (execData && (execData.detailedSummary || execData.shortSummary)) {
+                                        payload.selectedExecutiveSummaryText = execData.detailedSummary || execData.shortSummary;
+                                    }
+                                } catch (e) { }
+                            }
+                        } else {
+                            resumeUrl = `${proto}://${host}/api/resume?type=detailed&userId=${job.userId}`;
+                            if (job.execSummaryId) resumeUrl += `&execSummaryId=${job.execSummaryId}`;
+                        }
+
+                        const resumePdfRes = await fetch(resumeUrl, {
+                            method: payload ? "POST" : "GET",
+                            headers: { "Content-Type": "application/json" },
+                            body: payload ? JSON.stringify(payload) : null,
+                        });
+
+                        if (resumePdfRes.ok) {
+                            const arrayBuffer = await resumePdfRes.arrayBuffer();
+                            const base64Pdf = Buffer.from(arrayBuffer).toString("base64");
+
+                            const customName = job.resumeFileName;
+                            let finalFileName;
+
+                            if (customName && customName.trim()) {
+                                finalFileName = customName.trim().replace(/\s+/g, '_');
+                                if (!finalFileName.toLowerCase().endsWith('.pdf')) finalFileName += '.pdf';
+                            } else {
+                                finalFileName = `${userName.replace(/\s+/g, '_')}__${job.companyName.replace(/\s+/g, '_')}__resume.pdf`;
+                            }
+
+                            attachments = [{ filename: finalFileName, content: base64Pdf }];
+                        }
                     }
                 } catch (pdfErr) {
-                    console.error(`PDF generation failed for job ${job._id}:`, pdfErr);
+                    console.error(`PDF attachment preparation failed for job ${job._id}:`, pdfErr);
                 }
 
                 // Send Email

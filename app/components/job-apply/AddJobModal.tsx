@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, FileText } from "lucide-react";
 import { useJobBoardStore } from "@/app/store/useJobBoardStore";
 import { Input } from "../ui/Input";
 import { Label } from "../ui/Label";
@@ -21,8 +21,39 @@ export default function AddJobModal({ onClose, onJobCreated, initialData }: AddJ
     companyEmail: "",
     jobPostedDate: new Date().toISOString().split("T")[0],
     resumeData: initialData?.resumeData || null,
+    cvAttachment: initialData?.cvAttachment || null,
+    resumeFileName: initialData?.resumeFileName || "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleCvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      setFormData((prev: any) => ({
+        ...prev,
+        cvAttachment: {
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          dataUrl,
+        },
+        resumeFileName: file.name,
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const removeCv = () => {
+    setFormData((prev: any) => ({
+      ...prev,
+      cvAttachment: null,
+      resumeFileName: "",
+    }));
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -36,7 +67,7 @@ export default function AddJobModal({ onClose, onJobCreated, initialData }: AddJ
 
     // 2. Consume from global store if available
     const pendingConfig = useJobBoardStore.getState().pendingResumeConfig;
-    
+
     if (pendingConfig) {
       setFormData((prev: any) => ({
         ...prev,
@@ -44,7 +75,7 @@ export default function AddJobModal({ onClose, onJobCreated, initialData }: AddJ
         appliedJobPosition: pendingConfig.targetPosition || prev.appliedJobPosition,
         resumeData: { templateName: pendingConfig.type, customData: pendingConfig },
       }));
-      
+
       const strictModeTimer = setTimeout(() => {
         useJobBoardStore.getState().clearPendingResumeConfig();
       }, 500);
@@ -65,10 +96,10 @@ export default function AddJobModal({ onClose, onJobCreated, initialData }: AddJ
         body: JSON.stringify({ ...formData, status: "willing_to_apply" }),
       });
       const json = await res.json();
-      if (json.success) { 
+      if (json.success) {
         useJobBoardStore.getState().clearPendingResumeConfig();
-        onJobCreated(json.data); 
-        onClose(); 
+        onJobCreated(json.data);
+        onClose();
       }
     } catch (err) {
       console.error(err);
@@ -136,6 +167,37 @@ export default function AddJobModal({ onClose, onJobCreated, initialData }: AddJ
               onChange={(e) => set("jobPostedDate", e.target.value)}
               style={{ colorScheme: "light" }}
             />
+          </div>
+
+          <div>
+            <Label>CV attachment <span className="text-zinc-400 font-normal">(optional)</span></Label>
+            {formData.cvAttachment ? (
+              <div className="flex flex-col gap-1 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-[11px] text-zinc-700 mt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 font-medium text-emerald-900">
+                    <FileText size={13} className="shrink-0 text-emerald-600" />
+                    <span className="truncate">{formData.cvAttachment.fileName}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={removeCv}
+                    className="bg-transparent border-none cursor-pointer text-red-500 hover:text-red-600 font-medium"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <label className="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-100 mt-1">
+                <input
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  className="hidden"
+                  onChange={handleCvUpload}
+                />
+                Upload CV file
+              </label>
+            )}
           </div>
 
           <Button

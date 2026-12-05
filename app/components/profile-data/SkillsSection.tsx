@@ -1,9 +1,23 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import Field from "./Field";
 import { TextArea } from "@/app/components/ui/TextArea";
 import { Input } from "@/app/components/ui/Input";
 import { Button, ConfirmationModal } from "@/app/components/ui";
 import { useState } from "react";
+
+const moveUp = (list: any[], index: number) => {
+  if (index === 0) return list;
+  const newList = [...list];
+  [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
+  return newList;
+};
+
+const moveDown = (list: any[], index: number) => {
+  if (index === list.length - 1) return list;
+  const newList = [...list];
+  [newList[index + 1], newList[index]] = [newList[index], newList[index + 1]];
+  return newList;
+};
 
 
 function SkillsSection({ data, onChange }: { data: any, onChange: (d: any) => void }) {
@@ -31,9 +45,17 @@ function SkillsSection({ data, onChange }: { data: any, onChange: (d: any) => vo
       </div>
       {items.map((item: any, i: number) => (
         <div key={i} style={{ background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 12, padding: "16px", position: "relative" }}>
-          <Button onClick={() => remove(i)} style={{ position: "absolute", top: 12, right: 12, background: "none", border: "none", cursor: "pointer", color: "#a1a1aa", display: "flex", padding: 4 }}>
-            <Trash2 size={14} />
-          </Button>
+          <div style={{ position: "absolute", top: 12, right: 12, display: "flex", gap: 4 }}>
+            <Button disabled={i === 0} onClick={() => onChange({ ...data, skillsData: moveUp(items, i) })} style={{ background: "none", border: "none", cursor: i === 0 ? "default" : "pointer", color: "#a1a1aa", display: "flex", padding: 4, opacity: i === 0 ? 0.3 : 1 }}>
+              <ArrowUp size={14} />
+            </Button>
+            <Button disabled={i === items.length - 1} onClick={() => onChange({ ...data, skillsData: moveDown(items, i) })} style={{ background: "none", border: "none", cursor: i === items.length - 1 ? "default" : "pointer", color: "#a1a1aa", display: "flex", padding: 4, opacity: i === items.length - 1 ? 0.3 : 1 }}>
+              <ArrowDown size={14} />
+            </Button>
+            <Button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#a1a1aa", display: "flex", padding: 4 }}>
+              <Trash2 size={14} />
+            </Button>
+          </div>
                 <ConfirmationModal
                   isOpen={deleteModalOpen}
                   onClose={() => setDeleteModalOpen(false)}

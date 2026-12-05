@@ -1,3 +1,5 @@
+import LineSpace from "./LineSpace";
+import { lineId } from "../lineSpacing";
 import { Link, Text, View } from "@react-pdf/renderer";
 
 function ProjectSection({ styles, config, projectsLimit, projectBulletsEnabled, projectBulletsLimit }: { styles: any; config: any; projectsLimit: number; projectBulletsEnabled: boolean; projectBulletsLimit?: number }) {
@@ -23,18 +25,23 @@ function ProjectSection({ styles, config, projectsLimit, projectBulletsEnabled, 
                         )}
                       </View>
                     </View>
-                    
+                    <LineSpace config={config} id={lineId.projHead(proj, i)} />
+
                     {showTechStack && proj.techStack && (
                        <View style={styles.techStackRow}>
                          <Text style={styles.bulletLabel}>•</Text>
                          <Text style={styles.bulletText}>Tech stack: {proj.techStack}</Text>
                        </View>
                     )}
+                    {showTechStack && proj.techStack && <LineSpace config={config} id={lineId.projTech(proj, i)} />}
 
                     {projectBulletsEnabled && achievements?.map((point: string, j: number) => (
-                      <View key={j} style={styles.bulletRow}>
-                        <Text style={styles.bulletLabel}>•</Text>
-                        <Text style={styles.bulletText}>{point}</Text>
+                      <View key={j}>
+                        <View style={styles.bulletRow}>
+                          <Text style={styles.bulletLabel}>•</Text>
+                          <Text style={styles.bulletText}>{point}</Text>
+                        </View>
+                        <LineSpace config={config} id={lineId.projBullet(proj, i, j)} />
                       </View>
                     ))}
                   </View>

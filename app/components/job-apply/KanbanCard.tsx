@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { GripVertical, Building, Clock, Mail } from "lucide-react";
+import { GripVertical, Building, Clock, Mail, FileText } from "lucide-react";
 
 interface KanbanCardProps {
   job: any;
@@ -11,6 +11,8 @@ interface KanbanCardProps {
 }
 
 export default function KanbanCard({ job, onClick, onDragStart, onDragEnd }: KanbanCardProps) {
+  const hasAttachedCv = Boolean(job.cvAttachment?.dataUrl || job.cvAttachment?.fileName);
+
   return (
     <div
       draggable
@@ -98,6 +100,25 @@ export default function KanbanCard({ job, onClick, onDragStart, onDragEnd }: Kan
           >
             <Mail size={10} />
             Scheduled
+          </div>
+        )}
+        {hasAttachedCv && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              fontSize: 10,
+              color: "#059669",
+              background: "#ecfdf5",
+              border: "1px solid #a7f3d0",
+              padding: "3px 7px",
+              borderRadius: 5,
+            }}
+            title={job.cvAttachment?.fileName ? `Using attached CV: ${job.cvAttachment.fileName}` : "Using attached CV"}
+          >
+            <FileText size={10} />
+            CV Attached
           </div>
         )}
       </div>

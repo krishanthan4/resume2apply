@@ -81,7 +81,7 @@ export class GmailOAuthService implements IEmailService {
         if (attachments) {
             for (const att of attachments) {
                 headerLines.push(`--${boundary}`);
-                headerLines.push(`Content-Type: application/pdf; name="${att.filename}"`);
+                headerLines.push(`Content-Type: ${att.contentType || "application/pdf"}; name="${att.filename}"`);
                 headerLines.push(`Content-Disposition: attachment; filename="${att.filename}"`);
                 headerLines.push(`Content-Transfer-Encoding: base64`);
                 headerLines.push("");

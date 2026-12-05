@@ -1,6 +1,8 @@
-import { Page, Document} from '@react-pdf/renderer';
+import { Page, Document, View } from '@react-pdf/renderer';
 import getVisitorStyles from '../styles/visitorResumeStyles';
 import getEditorStyles from "../styles/editorResumeStyles";
+import LineSpace from './LineSpace';
+import { lineId } from '../lineSpacing';
 import HeaderSection from './HeaderSection';
 import SummarySection from './SummarySection';
 import ProjectSection from './ProjectSection';
@@ -67,7 +69,12 @@ const ResumeDocument = ({ config, type, isEditor = false }: { config: any, type:
     switch (sectionName) {
       case "executiveSummary":
         if (config?.showExecutiveSummary !== false && config?.sections?.executiveSummaryEnabled !== false && summaryText) {
-          return <SummarySection key="summary" styles={styles} summaryText={summaryText} />;
+          return (
+            <View key="summary">
+              <SummarySection styles={styles} summaryText={summaryText} />
+              <LineSpace config={config} id={lineId.summary()} />
+            </View>
+          );
         }
         return null;
       case "experience":
@@ -115,6 +122,7 @@ const ResumeDocument = ({ config, type, isEditor = false }: { config: any, type:
         
         {/* HEADER */}
        <HeaderSection styles={styles} common={common} />
+       <LineSpace config={config} id={lineId.header()} />
 
        {sectionsOrder.map(renderSection)}
 

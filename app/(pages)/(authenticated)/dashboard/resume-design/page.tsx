@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useJobBoardStore } from "@/app/store/useJobBoardStore";
 import ControlSide from "@/app/components/resume-design/ControlsSide";
 import PDFView from "@/app/components/resume-design/PDFView";
 import ExecutiveSummaryModel from "@/app/components/resume-design/ExecutiveSummaryModel";
+import { withoutTrailingSpace } from "@/app/components/resume-template/getEditorLines";
 
 export default function CustomResumeBuilderPage() {
   const router = useRouter();
@@ -60,6 +61,7 @@ export default function CustomResumeBuilderPage() {
     type: "detailed",
     execTemplateId: "",
     selectedExecutiveSummaryText: "",
+    lineSpaces: {} as Record<string, number>,
     sectionsOrder: ["executiveSummary", "experience", "projects", "skills", "education"],
   });
 
@@ -109,9 +111,12 @@ export default function CustomResumeBuilderPage() {
     }
   };
 
+  const latestRequest = useRef(0);
+
   const generatePreview = async () => {
     if (!resumeData) return;
     setIsGenerating(true);
+    const request = ++latestRequest.current;
     try {
       let currentExecTemplateText = undefined;
       if (config.execTemplateId) {
@@ -121,33 +126,68 @@ export default function CustomResumeBuilderPage() {
         }
       }
 
-      const response = await fetch("/api/resume/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...resumeData,
-          ...config,
-          selectedExecutiveSummaryText: currentExecTemplateText || config.selectedExecutiveSummaryText
-        }),
-      });
-      if (!response.ok) throw new Error("Generation failed");
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      setPdfUrl(url);
-
-      const payload = {
+      const mergedData = {
         ...resumeData,
         ...config,
         selectedExecutiveSummaryText: currentExecTemplateText || config.selectedExecutiveSummaryText
       };
+      const payload = {
+        ...mergedData,
+        lineSpaces: withoutTrailingSpace(mergedData),
+      };
+
+      const response = await fetch("/api/resume/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("Generation failed");
+
+      const blob = await response.blob();
+      if (request !== latestRequest.current) return; // a newer edit superseded this one
+      const url = URL.createObjectURL(blob);
+      setPdfUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous);
+        return url;
+      });
+
       // User requested explicitly that Generate CV should log the payload to Zustand state.
       useJobBoardStore.getState().setPendingResumeConfig(payload);
     } catch (error) {
       console.error(error);
     } finally {
-      setIsGenerating(false);
+      if (request === latestRequest.current) setIsGenerating(false);
     }
+  };
+
+  // Keep the debounced re-render pointed at the newest generatePreview closure.
+  const generatePreviewRef = useRef(generatePreview);
+  useEffect(() => {
+    generatePreviewRef.current = generatePreview;
+  });
+
+  // Re-render the PDF shortly after the last spacing change.
+  const renderedSpaces = useRef(config.lineSpaces);
+  useEffect(() => {
+    if (renderedSpaces.current === config.lineSpaces) return;
+    const timer = setTimeout(() => {
+      renderedSpaces.current = config.lineSpaces;
+      generatePreviewRef.current();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [config.lineSpaces]);
+
+  const selectedTemplate = execTemplates.find(x => x._id === config.execTemplateId);
+  const mergedDocument = resumeData && {
+    ...resumeData,
+    ...config,
+    selectedExecutiveSummaryText:
+      (config.type.includes("single") ? selectedTemplate?.shortSummary : selectedTemplate?.detailedSummary)
+      || selectedTemplate?.content || config.selectedExecutiveSummaryText,
+  };
+  const documentData = mergedDocument && {
+    ...mergedDocument,
+    lineSpaces: withoutTrailingSpace(mergedDocument),
   };
 
   const handleDownload = () => {
@@ -213,6 +253,7 @@ export default function CustomResumeBuilderPage() {
           handleDownload={handleDownload}
           pdfUrl={pdfUrl}
           setConfig={setConfig}
+          documentData={documentData}
         />
       </div>
 

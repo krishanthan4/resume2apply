@@ -32,7 +32,9 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
               sectionTitleBoxMarginTop: 8,
               sectionTitleBoxMarginBottom: 5,
               sectionTitleBoxPaddingTop: 8,
-              titleColor: "#000000"
+              titleColor: "#000000",
+              maxExperienceBullets: undefined,
+              maxProjectBullets: undefined
           })} 
         />
         
@@ -46,6 +48,8 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
           <RadiusLine label="Section Title Margin Top" value={config.sectionTitleBoxMarginTop} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxMarginTop: v })} />
           <RadiusLine label="Section Title Margin Bottom" value={config.sectionTitleBoxMarginBottom} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxMarginBottom: v })} />
           <RadiusLine label="Section Title Padding Top" value={config.sectionTitleBoxPaddingTop} min={0} max={20} step={1} onChange={(v) => setConfig({ ...config, sectionTitleBoxPaddingTop: v })} />
+          <RadiusLine label="Max Experience Bullets" value={config.maxExperienceBullets ?? (config?.type === 'single' ? 3 : 7)} min={1} max={10} step={1} onChange={(v) => setConfig({ ...config, maxExperienceBullets: v })} />
+          <RadiusLine label="Max Project Bullets" value={config.maxProjectBullets ?? (config?.type === 'single' ? 3 : 4)} min={1} max={10} step={1} onChange={(v) => setConfig({ ...config, maxProjectBullets: v })} />
           {isDetailedStyle && (
             <RadiusLine label="Max Projects (Detailed CV)" value={config.maxProjects ?? 4} min={1} max={10} step={1} onChange={(v) => setConfig({ ...config, maxProjects: v })} />
           )}
