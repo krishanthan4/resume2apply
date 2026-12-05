@@ -1,3 +1,5 @@
+import LineSpace from "./LineSpace";
+import { lineId } from "../lineSpacing";
 import { Text, View } from "@react-pdf/renderer";
 
 function ExperienceSection({ styles,config,expBulletsEnabled, expBulletsLimit }: { styles: any; config: any; expBulletsEnabled: boolean; expBulletsLimit?: number }) {
@@ -16,10 +18,14 @@ function ExperienceSection({ styles,config,expBulletsEnabled, expBulletsLimit }:
                     </Text>
                     <Text style={styles.dateItalicText}>{exp.startDate} - {exp.current ? 'Present' : exp.endDate}</Text>
                  </View>
+                 <LineSpace config={config} id={lineId.expHead(exp, i)} />
                  {expBulletsEnabled && achievements?.map((point: string, j: number) => (
-                   <View key={j} style={styles.bulletRow}>
-                     <Text style={styles.bulletLabel}>•</Text>
-                     <Text style={styles.bulletText}>{point}</Text>
+                   <View key={j}>
+                     <View style={styles.bulletRow}>
+                       <Text style={styles.bulletLabel}>•</Text>
+                       <Text style={styles.bulletText}>{point}</Text>
+                     </View>
+                     <LineSpace config={config} id={lineId.expBullet(exp, i, j)} />
                    </View>
                  ))}
                </View>

@@ -1,3 +1,5 @@
+import LineSpace from "./LineSpace";
+import { lineId } from "../lineSpacing";
 import {Text, View } from "@react-pdf/renderer";
 
 function SkillSection({ styles, config, skillCategoriesEnabled, skillsLimit, isSingle }: { styles: any; config: any; skillCategoriesEnabled: boolean; skillsLimit: number; isSingle?: boolean }) {
@@ -17,10 +19,13 @@ function SkillSection({ styles, config, skillCategoriesEnabled, skillsLimit, isS
              {skillCategoriesEnabled && !isSingle ? (
                 // Show Categories (Detailed)
                 displaySkills.map((categoryObj: any, i: number) => (
-                  <Text key={i} style={styles.skillTextRow}>
-                    <Text style={{fontWeight: 'bold'}}>{categoryObj.category}: </Text>
-                    {categoryObj.skills?.join(', ')}
-                  </Text>
+                  <View key={i}>
+                    <Text style={styles.skillTextRow}>
+                      <Text style={{fontWeight: 'bold'}}>{categoryObj.category}: </Text>
+                      {categoryObj.skills?.join(', ')}
+                    </Text>
+                    <LineSpace config={config} id={lineId.skill(categoryObj._id ?? i)} />
+                  </View>
                 ))
              ) : (
                // Flatten everything into bullet points for Single Page mode
@@ -31,22 +36,27 @@ function SkillSection({ styles, config, skillCategoriesEnabled, skillsLimit, isS
                         <Text style={styles.bulletText}>{config.customSkillBullet1}</Text>
                      </View>
                   )}
+                  {isSingle && config?.customSkillBullet1 && <LineSpace config={config} id={lineId.skill("custom1")} />}
                   {isSingle && config?.customSkillBullet2 && (
                      <View style={styles.bulletRow}>
                         <Text style={styles.bulletLabel}>•</Text>
                         <Text style={styles.bulletText}>{config.customSkillBullet2}</Text>
                      </View>
                   )}
+                  {isSingle && config?.customSkillBullet2 && <LineSpace config={config} id={lineId.skill("custom2")} />}
 
                   {/* Fallback to original logic if no custom skills provided */}
                   {(!isSingle || (!config?.customSkillBullet1 && !config?.customSkillBullet2)) && displaySkills.slice(0, skillsLimit || 2).map((categoryObj: any, i: number) => (
-                    <View key={i} style={styles.bulletRow}>
+                    <View key={i}>
+                    <View style={styles.bulletRow}>
                        <Text style={styles.bulletLabel}>•</Text>
                        <Text style={styles.bulletText}>
                          {/* Optional depending if we still show the category label in the bullet */}
                          <Text style={{fontWeight: 'bold'}}>{isSingle ? '' : `${categoryObj.category}: `}</Text>
                          {categoryObj.skills?.join(', ')}
                        </Text>
+                    </View>
+                    <LineSpace config={config} id={lineId.skill(categoryObj._id ?? i)} />
                     </View>
                   ))}
                </View>

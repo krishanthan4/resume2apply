@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { toast } from "sonner";
 import { X, Mail, CalendarClock, FileText } from "lucide-react";
 import { Label, Select, Input } from "@/app/components/ui";
 
@@ -32,6 +33,43 @@ export default function JobSidebar({
     link.href = attachment.dataUrl;
     link.download = attachment.fileName || formData.resumeFileName || "attached-cv.pdf";
     link.click();
+  };
+
+  const [isDownloadingCustom, setIsDownloadingCustom] = useState(false);
+
+  // The custom CV is stored as builder settings, not a file, so render the PDF on demand.
+  const downloadCustomCv = async () => {
+    setIsDownloadingCustom(true);
+    try {
+      const payload = { ...formData.resumeData.customData };
+      // Same summary override that is applied when the CV is emailed
+      const summary = execTemplates.find((t: any) => t._id === formData.execSummaryId);
+      const summaryText = summary?.detailedSummary || summary?.shortSummary;
+      if (summaryText) payload.selectedExecutiveSummaryText = summaryText;
+
+      const response = await fetch("/api/resume/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("Generation failed");
+
+      const name = formData.resumeFileName?.trim()
+        || `${payload.personalDetails?.name || "Candidate"}__${formData.companyName}__resume`;
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${name.replace(/\.pdf$/i, "").replace(/\s+/g, "_")}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not download the CV.");
+    } finally {
+      setIsDownloadingCustom(false);
+    }
   };
 
   const viewCv = () => {
@@ -112,6 +150,15 @@ export default function JobSidebar({
           ) : formData.resumeData?.customData && (
             <div className="mt-2 text-[11px] text-zinc-500 flex justify-between items-center bg-zinc-100 px-2.5 py-1.5 rounded-md">
               <span>Custom CV attached</span>
+              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={downloadCustomCv}
+                disabled={isDownloadingCustom}
+                className="bg-transparent border-none cursor-pointer text-blue-600 hover:text-blue-700 disabled:opacity-50"
+              >
+                {isDownloadingCustom ? "Preparing…" : "Download"}
+              </button>
               <button
                 type="button"
                 onClick={() => handleChange("resumeData", null)}
@@ -119,6 +166,7 @@ export default function JobSidebar({
               >
                 <X size={12} />
               </button>
+              </div>
             </div>
           )}
         </div>
