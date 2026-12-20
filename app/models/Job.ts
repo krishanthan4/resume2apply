@@ -42,10 +42,36 @@ const JobSchema = new mongoose.Schema(
 
     scheduleStatus: { type: String, enum: ["pending", "sent", "cancelled"] },
     resendEmailId: { type: String }, // Stores the Resend API ID for cancellation
+    approvalStatus: { type: String, enum: ["pending", "approved"], index: true },
+    automation: {
+      source: String,
+      confidence: Number,
+      matchScore: Number,
+      matchNotes: String,
+      missingRequirements: [String],
+      location: String,
+      deadline: Date,
+      applyUrl: String,
+      alternativeEmails: [String],
+      emailSource: { type: String, enum: ["text", "image"] },
+      subjectOverride: String,
+      dedupeKey: String,
+      inputHash: { type: String, index: true },
+      model: String,
+      approvedAt: Date,
+      execSummaryName: String,
+      coverLetterName: String,
+      projectNames: [String],
+    },
   },
   {
     timestamps: true,
   }
+);
+
+JobSchema.index(
+  { userId: 1, "automation.dedupeKey": 1 },
+  { unique: true, partialFilterExpression: { "automation.dedupeKey": { $type: "string" } } }
 );
 
 export default mongoose.models.Job || mongoose.model("Job", JobSchema);

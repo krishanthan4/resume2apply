@@ -1,0 +1,23 @@
+{
+  "name": "Resume2Apply Telegram",
+  "nodes": [
+    { "parameters": { "updates": ["message", "callback_query"] }, "id": "trigger", "name": "Telegram Trigger", "type": "n8n-nodes-base.telegramTrigger", "typeVersion": 1.2, "position": [-800, 0], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
+    { "parameters": { "conditions": { "string": [{ "value1": "={{String($json.message?.chat?.id || $json.callback_query?.message?.chat?.id || '')}}", "operation": "equals", "value2": "={{$env.ALLOWED_CHAT_ID}}" }] } }, "id": "chat", "name": "Allowed Chat", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [-560, 0] },
+    { "parameters": { "operation": "sendMessage", "chatId": "={{$json.message?.chat?.id || $json.callback_query?.message?.chat?.id}}", "text": "Send a job screenshot, PDF flyer, or paste the job post text. I will create a draft for approval." }, "id": "usage", "name": "Usage Text", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-300, -180], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
+    { "parameters": { "method": "POST", "url": "={{$env.APP_BASE_URL}}/api/automation/ingest", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{$env.AUTOMATION_API_KEY}}" }] }, "sendBody": true, "contentType": "multipart-form-data", "bodyParameters": { "parameters": [{ "name": "text", "value": "={{$json.message?.text || $json.message?.caption || ''}}" }, { "name": "source", "value": "telegram" }] }, "options": { "timeout": 90000 } }, "id": "ingest", "name": "Ingest", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [-300, 20] },
+    { "parameters": { "operation": "sendMessage", "chatId": "={{$('Telegram Trigger').item.json.message?.chat?.id}}", "text": "={{$json.telegram?.text || 'Automation error: ' + $json.status}}", "additionalFields": { "parse_mode": "HTML" } }, "id": "reply", "name": "Telegram Reply", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-40, 20], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
+    { "parameters": { "operation": "answerCallbackQuery", "callbackQueryId": "={{$json.callback_query?.id}}", "text": "Processing" }, "id": "answer", "name": "Answer Callback", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-300, 220], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
+    { "parameters": { "method": "POST", "url": "={{$env.APP_BASE_URL}}/api/automation/jobs/{{$json.callback_query.data.split(':')[2]}}/decision", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{$env.AUTOMATION_API_KEY}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action\":{{JSON.stringify($json.callback_query.data.split(':')[1] === 'n' ? 'send_now' : ($json.callback_query.data.split(':')[1] === 'r' ? 'reject' : 'approve'))}}}", "options": { "timeout": 90000 } }, "id": "decision", "name": "Decision", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [-40, 220] }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": { "main": [[{ "node": "Allowed Chat", "type": "main", "index": 0 }]] },
+    "Allowed Chat": { "main": [[{ "node": "Usage Text", "type": "main", "index": 0 }, { "node": "Ingest", "type": "main", "index": 0 }], [{ "node": "Answer Callback", "type": "main", "index": 0 }]] },
+    "Ingest": { "main": [[{ "node": "Telegram Reply", "type": "main", "index": 0 }]] },
+    "Answer Callback": { "main": [[{ "node": "Decision", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "1",
+  "meta": { "templateCredsSetupCompleted": true }
+}

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -7,6 +8,7 @@ import ControlSide from "@/app/components/resume-design/ControlsSide";
 import PDFView from "@/app/components/resume-design/PDFView";
 import ExecutiveSummaryModel from "@/app/components/resume-design/ExecutiveSummaryModel";
 import { withoutTrailingSpace } from "@/app/components/resume-template/getEditorLines";
+import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
 
 export default function CustomResumeBuilderPage() {
   const router = useRouter();
@@ -19,51 +21,7 @@ export default function CustomResumeBuilderPage() {
   const [tempExecSummary, setTempExecSummary] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const [config, setConfig] = useState({
-    fontSizeBase: 11.5,
-    fontSizeTitle: 12,
-    lineHeightBase: 1.3,
-    textBulletSpace: 1,
-    subTitlesSpaceBottom: 2,
-    headerNameMarginBottom: 3,
-    sectionTitleBoxMarginTop: 8,
-    sectionTitleBoxMarginBottom: 5,
-    sectionTitleBoxPaddingTop: 8,
-    experienceBulletSpace: 1,
-    experienceTitlesSpaceBottom: 2,
-    pagePaddingTop: 0.3,
-    pagePaddingBottom: 0.3,
-    pagePaddingLeft: 0.4,
-    pagePaddingRight: 0.4,
-    dividerPosition: "top",
-    borderColor: "#707070",
-    enableIcons: true,
-    underlineLinks: true,
-    sectionTitlesUppercase: true,
-    titleColor: "#000000",
-    maxProjects: 4,
-    maxExperienceBullets: 7,
-    maxProjectBullets: 4,
-    showGraduationDate: true,
-    noHyperlinks: false,
-    showLocation: true,
-    showPhoneNumber: true,
-    showWebsite: true,
-    showGithub: true,
-    showLinkedin: true,
-    showExecutiveSummary: true,
-    jobTitle: "",
-    showJobTitle: true,
-    showProjectTechStack: true,
-    showProjectGithub: true,
-    showProjectLive: true,
-    sidebarWidth: 384,
-    type: "detailed",
-    execTemplateId: "",
-    selectedExecutiveSummaryText: "",
-    lineSpaces: {} as Record<string, number>,
-    sectionsOrder: ["executiveSummary", "experience", "projects", "skills", "education"],
-  });
+  const [config, setConfig] = useState({ ...defaultResumeConfig });
 
   useEffect(() => {
     async function loadData() {

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React from "react";
@@ -66,6 +67,11 @@ export default function KanbanCard({ job, onClick, onDragStart, onDragEnd }: Kan
 
       {/* Badges */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {job.approvalStatus === "pending" && (
+          <div style={{ fontSize: 10, color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", padding: "3px 7px", borderRadius: 5 }}>
+            Awaiting approval
+          </div>
+        )}
         {job.jobPostedDate && (
           <div
             style={{

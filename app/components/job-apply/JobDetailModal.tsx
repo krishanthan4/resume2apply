@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -242,6 +243,19 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
         </div>
 
         {/* Content */}
+        {formData.automation && (
+          <div className="mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <div className="font-semibold mb-1">Telegram automation</div>
+            <div className="grid gap-1">
+              <div>Source: {formData.automation.source || "telegram"}</div>
+              {formData.automation.matchScore !== undefined && <div>Match score: {formData.automation.matchScore}/100</div>}
+              {formData.automation.matchNotes && <div>Notes: {formData.automation.matchNotes}</div>}
+              {formData.automation.missingRequirements?.length > 0 && <div>Missing requirements: {formData.automation.missingRequirements.join(", ")}</div>}
+              {formData.automation.deadline && <div>Deadline: {new Date(formData.automation.deadline).toLocaleDateString()}</div>}
+              {formData.automation.applyUrl && <a className="text-blue-700 underline" href={formData.automation.applyUrl} target="_blank" rel="noreferrer">Apply link</a>}
+            </div>
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 flex flex-col gap-0">
           <div className="flex flex-col md:flex-row gap-5">
 

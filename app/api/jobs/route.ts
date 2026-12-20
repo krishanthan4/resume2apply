@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 import { NextResponse } from "next/server";
 import dbConnect from "@/app/utils/mongodb";
 import Job from "@/app/models/Job";
@@ -27,12 +28,13 @@ export async function POST(request: Request) {
 
     await dbConnect();
     const body = await request.json();
+    const { userId: _userId, approvalStatus: _approvalStatus, automation: _automation, ...safeBody } = body;
 
     const job = await Job.create({
-      ...body,
+      ...safeBody,
       userId: session.userId,
-      status: body.status || "willing_to_apply",
-      jobPostedDate: body.jobPostedDate || new Date(),
+      status: safeBody.status || "willing_to_apply",
+      jobPostedDate: safeBody.jobPostedDate || new Date(),
     });
 
     return NextResponse.json({ success: true, data: job }, { status: 201 });

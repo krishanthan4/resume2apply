@@ -1,0 +1,13 @@
+{
+  "name": "Resume2Apply Email Cron",
+  "nodes": [
+    { "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 5 }] } }, "id": "schedule", "name": "Every 5 Minutes", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [-500, 0] },
+    { "parameters": { "method": "GET", "url": "={{$env.APP_BASE_URL}}/api/cron/process-emails", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{$env.CRON_SECRET}}" }] }, "options": { "timeout": 90000 } }, "id": "cron", "name": "Process Emails", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [-220, 0] }
+  ],
+  "pinData": {},
+  "connections": { "Every 5 Minutes": { "main": [[{ "node": "Process Emails", "type": "main", "index": 0 }]] } },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "1",
+  "meta": { "templateCredsSetupCompleted": true }
+}

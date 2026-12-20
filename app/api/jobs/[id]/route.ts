@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import dbConnect from "@/app/utils/mongodb";
 import Job from "@/app/models/Job";
@@ -16,10 +17,14 @@ export async function PUT(
     await dbConnect();
     const { id } = await context.params;
     const body = await request.json();
+    const safeBody = { ...body };
+    delete safeBody.userId;
+    delete safeBody.approvalStatus;
+    delete safeBody.automation;
 
     const updatedJob = await Job.findOneAndUpdate(
       { _id: id, userId: session.userId },
-      { $set: body },
+      { $set: safeBody },
       { new: true, runValidators: true }
     );
 
