@@ -1,17 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useJobBoardStore } from "@/app/store/useJobBoardStore";
 import ControlSide from "@/app/components/resume-design/ControlsSide";
 import PDFView from "@/app/components/resume-design/PDFView";
 import ExecutiveSummaryModel from "@/app/components/resume-design/ExecutiveSummaryModel";
 import { withoutTrailingSpace } from "@/app/components/resume-template/getEditorLines";
 import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
+import { applyTemplateConfig } from "@/app/utils/resumeTemplateConfig";
 
 export default function CustomResumeBuilderPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-zinc-500">Loading resume builder…</div>}>
+      <ResumeBuilder />
+    </Suspense>
+  );
+}
+
+function ResumeBuilder() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const jobId = searchParams.get("jobId");
   const [activeTab, setActiveTab] = useState("overview");
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [resumeData, setResumeData] = useState<any>(null);
@@ -21,7 +32,7 @@ export default function CustomResumeBuilderPage() {
   const [tempExecSummary, setTempExecSummary] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const [config, setConfig] = useState({ ...defaultResumeConfig });
+  const [config, setConfig] = useState<any>({ ...defaultResumeConfig });
 
   useEffect(() => {
     async function loadData() {
@@ -29,22 +40,50 @@ export default function CustomResumeBuilderPage() {
         const response = await fetch('/api/resumeContent');
         const data = await response.json();
         if (data.success) {
-          setResumeData(data.resumeData);
           setExecTemplates(data.execTemplates || []);
+          if (jobId) {
+            const jobResponse = await fetch(`/api/jobs/${jobId}`);
+            const jobData = await jobResponse.json();
+            if (!jobData.success) throw new Error(jobData.error || "Job not found");
+            const customData = jobData.data?.resumeData?.customData;
+            if (!customData || typeof customData !== "object") throw new Error("This job does not have a custom CV");
+            const baseResume = { ...data.resumeData };
+            for (const key of ["personalDetails","experience","projects","skillsData","education","generalExecutiveSummary"] as const) {
+              if (customData[key] !== undefined) baseResume[key] = customData[key];
+            }
+            setResumeData(baseResume);
+            setConfig((prev: Record<string, unknown>) => ({
+              ...prev,
+              ...Object.fromEntries(Object.entries(customData).filter(([key]) => key in prev)),
+              selectedExecutiveSummaryText: customData.selectedExecutiveSummaryText || "",
+              targetCompany: jobData.data.companyName || customData.targetCompany || "",
+              targetPosition: jobData.data.appliedJobPosition || customData.targetPosition || "",
+            }));
+            return;
+          }
+          setResumeData(data.resumeData);
+          const templateResponse = await fetch("/api/resume-templates");
+          const templateData = await templateResponse.json();
+          const defaultTemplate = (templateData.data || []).find((template: { isDefault?: boolean }) => template.isDefault);
+          if (defaultTemplate) {
+            const applied = applyTemplateConfig(defaultTemplate, data.resumeData || {}, defaultResumeConfig);
+            setConfig(applied.config);
+            setResumeData(applied.resumeData);
+          }
           if (data.resumeData?.personalDetails?.jobTitle) {
-            setConfig((prev) => ({
+            setConfig((prev: Record<string, unknown>) => ({
               ...prev,
               jobTitle: data.resumeData.personalDetails.jobTitle,
             }));
           }
           if (data.resumeData?.education?.enableDate !== undefined) {
-            setConfig((prev) => ({
+            setConfig((prev: Record<string, unknown>) => ({
               ...prev,
               showGraduationDate: data.resumeData.education.enableDate,
             }));
           }
           if (data.resumeData?.generalExecutiveSummary?._id) {
-            setConfig((prev) => ({
+            setConfig((prev: Record<string, unknown>) => ({
               ...prev,
               execTemplateId: prev.execTemplateId || data.resumeData.generalExecutiveSummary._id,
             }));
@@ -55,7 +94,7 @@ export default function CustomResumeBuilderPage() {
       }
     }
     loadData();
-  }, []);
+  }, [jobId]);
 
   const refreshTemplates = async () => {
     try {
@@ -171,6 +210,29 @@ export default function CustomResumeBuilderPage() {
     setShowExecSummaryModal(true);
   };
 
+  const saveToJob = async () => {
+    if (!jobId || !resumeData) return;
+    const currentExecTemplateText = config.selectedExecutiveSummaryText
+      || execTemplates.find((template: any) => template._id === config.execTemplateId)?.detailedSummary
+      || "";
+    const customData = {
+      ...resumeData,
+      ...config,
+      selectedExecutiveSummaryText: currentExecTemplateText,
+    };
+    const response = await fetch(`/api/jobs/${jobId}/cv`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customData }),
+    });
+    const data = await response.json();
+    if (!data.success) {
+      window.alert(data.error || "Failed to save CV");
+      return;
+    }
+    router.push(`/dashboard/job-apply?openJob=${jobId}`);
+  };
+
   const confirmApplyToJob = () => {
     const payload = {
       ...resumeData,
@@ -184,7 +246,17 @@ export default function CustomResumeBuilderPage() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-6 h-[calc(100vh-120px)] -mt-3 relative md:pb-0 pb-20 md:pt-0">
+    <div className="flex flex-col gap-3 h-[calc(100vh-120px)] -mt-3 relative md:pb-0 pb-20 md:pt-0">
+      {jobId && (
+        <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
+          <span className="text-sm font-medium">Editing CV for {config.targetCompany || "job"} – {config.targetPosition || "position"}</span>
+          <div className="flex gap-2">
+            <button onClick={saveToJob} className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white">Save to job</button>
+            <button onClick={() => router.push("/dashboard/job-apply?openJob=" + jobId)} className="rounded-md border px-3 py-1.5 text-xs">Discard</button>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-1 flex-col gap-6 md:flex-row overflow-hidden">
       {/* Left sidebar: Controls */}
     <ControlSide
     config={config}
@@ -223,6 +295,7 @@ export default function CustomResumeBuilderPage() {
          confirmApplyToJob={confirmApplyToJob}
        />
       )}
+      </div>
     </div>
   );
 }

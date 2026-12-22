@@ -7,6 +7,12 @@ export interface AiProviderInput {
   profileDigest: unknown;
 }
 
+export interface GeneratedBundle {
+  execSummary?: { title: string; shortSummary: string; detailedSummary: string };
+  coverLetter?: { name: string; subject: string; body: string };
+}
+
 export interface AiProvider {
   extractAndSelect(input: AiProviderInput): Promise<JobExtraction>;
+  generateTemplates?(input: { roleFamily: string; roleKeywords: string[]; jobContext: string; profileFacts: unknown; needsExecSummary: boolean; needsCoverLetter: boolean; needsResumeTemplate: boolean }): Promise<GeneratedBundle>;
 }

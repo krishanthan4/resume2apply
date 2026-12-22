@@ -1,23 +1,901 @@
 {
   "name": "Resume2Apply Telegram",
   "nodes": [
-    { "parameters": { "updates": ["message", "callback_query"] }, "id": "trigger", "name": "Telegram Trigger", "type": "n8n-nodes-base.telegramTrigger", "typeVersion": 1.2, "position": [-800, 0], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
-    { "parameters": { "conditions": { "string": [{ "value1": "={{String($json.message?.chat?.id || $json.callback_query?.message?.chat?.id || '')}}", "operation": "equals", "value2": "={{$env.ALLOWED_CHAT_ID}}" }] } }, "id": "chat", "name": "Allowed Chat", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [-560, 0] },
-    { "parameters": { "operation": "sendMessage", "chatId": "={{$json.message?.chat?.id || $json.callback_query?.message?.chat?.id}}", "text": "Send a job screenshot, PDF flyer, or paste the job post text. I will create a draft for approval." }, "id": "usage", "name": "Usage Text", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-300, -180], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
-    { "parameters": { "method": "POST", "url": "={{$env.APP_BASE_URL}}/api/automation/ingest", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{$env.AUTOMATION_API_KEY}}" }] }, "sendBody": true, "contentType": "multipart-form-data", "bodyParameters": { "parameters": [{ "name": "text", "value": "={{$json.message?.text || $json.message?.caption || ''}}" }, { "name": "source", "value": "telegram" }] }, "options": { "timeout": 90000 } }, "id": "ingest", "name": "Ingest", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [-300, 20] },
-    { "parameters": { "operation": "sendMessage", "chatId": "={{$('Telegram Trigger').item.json.message?.chat?.id}}", "text": "={{$json.telegram?.text || 'Automation error: ' + $json.status}}", "additionalFields": { "parse_mode": "HTML" } }, "id": "reply", "name": "Telegram Reply", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-40, 20], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
-    { "parameters": { "operation": "answerCallbackQuery", "callbackQueryId": "={{$json.callback_query?.id}}", "text": "Processing" }, "id": "answer", "name": "Answer Callback", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [-300, 220], "credentials": { "telegramApi": { "id": "replace-with-telegram-credential", "name": "Telegram Bot" } } },
-    { "parameters": { "method": "POST", "url": "={{$env.APP_BASE_URL}}/api/automation/jobs/{{$json.callback_query.data.split(':')[2]}}/decision", "sendHeaders": true, "headerParameters": { "parameters": [{ "name": "Authorization", "value": "=Bearer {{$env.AUTOMATION_API_KEY}}" }] }, "sendBody": true, "specifyBody": "json", "jsonBody": "={\"action\":{{JSON.stringify($json.callback_query.data.split(':')[1] === 'n' ? 'send_now' : ($json.callback_query.data.split(':')[1] === 'r' ? 'reject' : 'approve'))}}}", "options": { "timeout": 90000 } }, "id": "decision", "name": "Decision", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [-40, 220] }
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "3a0e6e78-e181-4264-8b5f-3eb9d73d508d",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "ce7d98b4-06f3-46ff-9651-1e1234cc42ce",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const u = $json;\nconst msg = u.message;\nconst cb = u.callback_query;\nconst chatId = String((msg && msg.chat && msg.chat.id) ?? (cb && cb.message && cb.message.chat && cb.message.chat.id) ?? '');\nif (!chatId || chatId !== String($env.ALLOWED_CHAT_ID || '')) {\n  return { json: { kind: 'ignore', chatId } };\n}\nif (cb) {\n  const m = /^d:([anr]):([a-f0-9]{24})$/i.exec(cb.data || '');\n  if (!m) return { json: { kind: 'ignore', chatId, callbackId: cb.id } };\n  const action = { a: 'approve', n: 'send_now', r: 'reject' }[m[1].toLowerCase()];\n  return { json: { kind: 'callback', chatId, callbackId: cb.id, action, jobId: m[2] } };\n}\nif (!msg) return { json: { kind: 'ignore', chatId } };\nconst text = String(msg.text || msg.caption || '').trim();\nif (/^\\/(start|help)\\b/i.test(text)) return { json: { kind: 'help', chatId } };\nconst replyText = String((msg.reply_to_message && (msg.reply_to_message.text || msg.reply_to_message.caption)) || '');\nconst idMatch = /ID:\\s*([a-f0-9]{24})/i.exec(replyText);\nconst emailMatch = /[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+/.exec(text);\nif (idMatch && emailMatch && !msg.photo && !msg.document) {\n  return { json: { kind: 'email_reply', chatId, jobId: idMatch[1], email: emailMatch[0].toLowerCase() } };\n}\nif (Array.isArray(msg.photo) && msg.photo.length) {\n  const p = msg.photo[msg.photo.length - 1];\n  return { json: { kind: 'file', chatId, fileId: p.file_id, mime: 'image/jpeg', text } };\n}\nif (msg.document) {\n  const mime = String(msg.document.mime_type || '').toLowerCase();\n  if (['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mime)) {\n    return { json: { kind: 'file', chatId, fileId: msg.document.file_id, mime, text } };\n  }\n  return { json: { kind: 'unsupported', chatId } };\n}\nif (text) return { json: { kind: 'text', chatId, text } };\nreturn { json: { kind: 'ignore', chatId } };"
+      },
+      "id": "ab8f7ca2-9052-458b-a1a2-16079d128088",
+      "name": "Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "cfbeee8d-7cbe-4819-9e6e-7bf534dd3122",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "callback",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "callback"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "111087b8-21a8-4b44-ac0e-a60a704dde27",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "0a5ab64a-e053-461d-8489-90dbb9ffb4b4",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "email_reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email_reply"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "17a508e5-b710-4d0e-a46f-9ba6a35cf669",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "file",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "file"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "893b26de-93ae-4cbc-9334-29076e7afa91",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "325462bf-1c1b-442c-a498-de06eb49a98b",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "unsupported",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "unsupported"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da4685e2-7f55-4fb1-9060-ec1a2ef28be3",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/answerCallbackQuery",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ callback_query_id: $json.callbackId, text: 'Working...' }) }}"
+      },
+      "id": "75c7fe6c-50c9-452c-a957-c0ff741e1444",
+      "name": "Answer Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL}}/api/automation/jobs/{{$('Classify').first().json.jobId}}/decision",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AUTOMATION_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: $('Classify').first().json.action }) }}"
+      },
+      "id": "57e76a37-5e37-4350-9ce4-212e09ead594",
+      "name": "Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst c = $('Classify').first().json;\nconst st = r.status ?? 'unknown';\nconst fmt = (v) => { try { return new Date(v).toLocaleString('en-GB', { timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short' }) + ' (Colombo)'; } catch (e) { return String(v); } };\nlet text;\nif (st === 'scheduled') text = '✅ Scheduled for ' + fmt(r.scheduledTime) + ' to ' + r.to;\nelse if (st === 'sent') text = '⚡ Sent to ' + r.to;\nelse if (st === 'rejected') text = '🗑 Skipped. Draft removed.';\nelse if (st === 'already_decided') text = 'Already handled (' + (r.approvalStatus || 'not pending') + ').';\nelse if (st === 'missing_email') text = 'This job has no email. Reply to the draft message with the address.';\nelse if (st === 'send_failed') text = '❌ Sending failed: ' + (r.error || 'unknown error') + '. The draft is pending again.';\nelse if (st === 'not_found') text = 'Job not found.';\nelse text = 'Automation error: ' + st;\nreturn { json: { chatId: c.chatId, sendPdf: false, text } };"
+      },
+      "id": "34af20b1-a43d-4d19-a91a-3774e8fb5af3",
+      "name": "Format Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $('Classify').first().json;\nreturn { json: { chatId: c.chatId, sendPdf: false, text: 'Send a job screenshot, a PDF flyer, or paste the job post text. I will prepare a draft application and ask you to approve it. Nothing is sent until you tap a button. To fix a wrong email, reply to the draft message with the correct address.' } };"
+      },
+      "id": "517795eb-e525-462d-8c9b-6496d4983008",
+      "name": "Help Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $('Classify').first().json;\nreturn { json: { chatId: c.chatId, sendPdf: false, text: 'I can read JPG, PNG, WEBP images and PDF files. Send one of those, or paste the text.' } };"
+      },
+      "id": "224892dd-01c2-4669-8b84-3d8e92ef68da",
+      "name": "Unsupported Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{$env.APP_BASE_URL}}/api/automation/jobs/{{$json.jobId}}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AUTOMATION_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companyEmail: $json.email }) }}"
+      },
+      "id": "30c13a12-5a32-4e30-9d2d-dfde3b9757c1",
+      "name": "Patch Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/getFile?file_id={{$json.fileId}}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "id": "2f3cf47a-d1f5-434c-ac0d-b68057a332d0",
+      "name": "Get File Info",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/file/bot{{$env.TELEGRAM_BOT_TOKEN}}/{{$json.result.file_path}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "id": "9ff122ef-8232-4dda-9fe4-53f2c478b475",
+      "name": "Download File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $('Classify').first().json;\nconst ext = c.mime === 'application/pdf' ? 'pdf' : c.mime === 'image/png' ? 'png' : c.mime === 'image/webp' ? 'webp' : 'jpg';\nconst item = $input.item;\nitem.binary.data.mimeType = c.mime;\nitem.binary.data.fileName = 'upload.' + ext;\nitem.binary.data.fileExtension = ext;\nreturn item;"
+      },
+      "id": "79e297dd-6403-43e2-b9a7-3ffb6258cee0",
+      "name": "Fix Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL}}/api/automation/ingest",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AUTOMATION_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Classify').first().json.text || '' }}"
+            },
+            {
+              "name": "source",
+              "value": "telegram"
+            }
+          ]
+        }
+      },
+      "id": "6dfc2397-0c5c-43f3-aaa6-036e643063aa",
+      "name": "Ingest File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL}}/api/automation/ingest",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AUTOMATION_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "source",
+              "value": "telegram"
+            }
+          ]
+        }
+      },
+      "id": "89ad4519-af16-454f-b14e-dd41fedf528d",
+      "name": "Ingest Text",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst c = $('Classify').first().json;\nconst st = r.status ?? 'unknown';\nconst t = r.telegram;\nif ((st === 'created' || st === 'updated') && t && t.text) {\n  const b = Array.isArray(t.buttons) ? t.buttons : [];\n  const rows = [b.filter((x) => x.callback_data), b.filter((x) => x.url)].filter((x) => x.length);\n  return { json: { chatId: c.chatId, text: t.text, parseMode: t.parseMode || 'HTML', keyboard: rows, sendPdf: st === 'created', jobId: r.jobId || c.jobId } };\n}\nconst map = {\n  duplicate: 'Already on your board' + (r.approvalStatus ? ' (' + r.approvalStatus + ')' : '') + '.',\n  not_a_job: \"That doesn't look like a job post.\",\n  needs_info: \"I couldn't read enough (company, position or clarity). Send a clearer screenshot or paste the text.\",\n  unsupported_link: \"I can't read links. Send a screenshot or paste the text.\",\n  ai_unavailable: 'The AI is unavailable or out of quota right now. Try again later.',\n  no_resume_content: 'Add your resume content in the app first.',\n  already_decided: 'This draft was already handled.',\n  duplicate_email: 'Another job already uses that email.',\n  bad_request: 'That request was not valid.',\n  unauthorized: 'Automation key mismatch. Check AUTOMATION_API_KEY in Vercel and n8n.',\n  automation_disabled: 'Automation is disabled. Check AUTOMATION_API_KEY and AUTOMATION_USER_ID in Vercel.'\n};\nreturn { json: { chatId: c.chatId, sendPdf: false, text: map[st] || ('Automation error: ' + st) } };"
+      },
+      "id": "7e3f910c-bebf-494e-83f9-02a24c56dcf7",
+      "name": "Build Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7dc68991-068b-46cf-ade8-1cf5a0da998d",
+              "leftValue": "={{ $json.sendPdf === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a5ba03e-4b97-48a6-bdf0-d43d4a0ff110",
+      "name": "Has PDF",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.APP_BASE_URL}}/api/automation/jobs/{{$json.jobId}}/cv.pdf",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 90000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AUTOMATION_API_KEY}}"
+            }
+          ]
+        }
+      },
+      "id": "e6146aba-1e8f-49be-b175-751121891f91",
+      "name": "Get CV PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2020,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendDocument",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Classify').first().json.chatId }}"
+            },
+            {
+              "name": "caption",
+              "value": "CV prepared for this application"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "document",
+              "inputDataFieldName": "data"
+            }
+          ]
+        }
+      },
+      "id": "61c6de34-7819-4971-a693-78edff7513ff",
+      "name": "Send CV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $json;\nconst body = { chat_id: m.chatId, text: m.text, link_preview_options: { is_disabled: true } };\nif (m.parseMode) body.parse_mode = m.parseMode;\nif (Array.isArray(m.keyboard) && m.keyboard.length) body.reply_markup = { inline_keyboard: m.keyboard };\nreturn { json: { body } };"
+      },
+      "id": "f6104ca4-68ef-45cd-9ba9-19626f09d7b7",
+      "name": "Prepare Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "id": "ea9049bc-ccff-49dd-a8a3-8ce7ff2698be",
+      "name": "Send Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2680,
+        300
+      ]
+    }
   ],
-  "pinData": {},
   "connections": {
-    "Telegram Trigger": { "main": [[{ "node": "Allowed Chat", "type": "main", "index": 0 }]] },
-    "Allowed Chat": { "main": [[{ "node": "Usage Text", "type": "main", "index": 0 }, { "node": "Ingest", "type": "main", "index": 0 }], [{ "node": "Answer Callback", "type": "main", "index": 0 }]] },
-    "Ingest": { "main": [[{ "node": "Telegram Reply", "type": "main", "index": 0 }]] },
-    "Answer Callback": { "main": [[{ "node": "Decision", "type": "main", "index": 0 }]] }
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Help Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Patch Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get File Info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ingest Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unsupported Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Callback": {
+      "main": [
+        [
+          {
+            "node": "Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision": {
+      "main": [
+        [
+          {
+            "node": "Format Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Decision": {
+      "main": [
+        [
+          {
+            "node": "Has PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Help Text": {
+      "main": [
+        [
+          {
+            "node": "Has PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patch Email": {
+      "main": [
+        [
+          {
+            "node": "Build Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Info": {
+      "main": [
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File": {
+      "main": [
+        [
+          {
+            "node": "Fix Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Binary": {
+      "main": [
+        [
+          {
+            "node": "Ingest File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest File": {
+      "main": [
+        [
+          {
+            "node": "Build Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ingest Text": {
+      "main": [
+        [
+          {
+            "node": "Build Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unsupported Text": {
+      "main": [
+        [
+          {
+            "node": "Has PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reply": {
+      "main": [
+        [
+          {
+            "node": "Has PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has PDF": {
+      "main": [
+        [
+          {
+            "node": "Get CV PDF",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get CV PDF": {
+      "main": [
+        [
+          {
+            "node": "Send CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "versionId": "1",
-  "meta": { "templateCredsSetupCompleted": true }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
 }

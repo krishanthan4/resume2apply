@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function buildProfileDigest(resumeContent: any, execTemplates: any[], coverTemplates: any[]) {
+export function buildProfileDigest(resumeContent: any, execTemplates: any[], coverTemplates: any[], resumeTemplates: any[] = []) {
   const projects = (resumeContent?.projects || []).map((project: any) => ({
     id: String(project._id),
     title: project.title || "",
@@ -20,5 +20,8 @@ export function buildProfileDigest(resumeContent: any, execTemplates: any[], cov
       id: String(template._id), name: template.name || "", first150: String(template.body || "").slice(0, 150),
     })),
     currentJobTitle: resumeContent?.personalDetails?.jobTitle || "",
+    resumeTemplates: resumeTemplates.slice(0, 30).map((template: any) => ({
+      id: String(template._id), name: template.name || "", description: String(template.description || "").slice(0, 150), keywords: Array.from(new Set((template.keywords || []).map((item: unknown) => String(item).toLowerCase()))).slice(0, 20),
+    })),
   };
 }

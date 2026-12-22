@@ -253,6 +253,11 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
               {formData.automation.missingRequirements?.length > 0 && <div>Missing requirements: {formData.automation.missingRequirements.join(", ")}</div>}
               {formData.automation.deadline && <div>Deadline: {new Date(formData.automation.deadline).toLocaleDateString()}</div>}
               {formData.automation.applyUrl && <a className="text-blue-700 underline" href={formData.automation.applyUrl} target="_blank" rel="noreferrer">Apply link</a>}
+              {formData.automation.resumeTemplateName && <div>Template: {formData.automation.resumeTemplateName}</div>}
+              {formData.automation.generated?.resumeTemplate && <div>AI-generated resume template</div>}
+              {formData.automation.generated?.execSummary && <div>AI-generated executive summary</div>}
+              {formData.automation.generated?.coverLetter && <div>AI-generated cover letter</div>}
+              {formData.automation.warnings?.length > 0 && <div>Warnings: {formData.automation.warnings.join("; ")}</div>}
             </div>
           </div>
         )}

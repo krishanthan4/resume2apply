@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { X, Mail, CalendarClock, FileText } from "lucide-react";
 import { Label, Select, Input } from "@/app/components/ui";
@@ -23,6 +25,7 @@ export default function JobSidebar({
   onCvUpload,
   onRemoveCv,
 }: any) {
+  const router = useRouter();
   const hasAttachedCv = Boolean(formData.cvAttachment?.dataUrl || formData.cvAttachment?.fileName);
 
   const downloadCv = () => {
@@ -159,6 +162,15 @@ export default function JobSidebar({
               >
                 {isDownloadingCustom ? "Preparing…" : "Download"}
               </button>
+              {formData._id && (
+                <button
+                  type="button"
+                  onClick={() => router.push(`/dashboard/resume-design?jobId=${formData._id}`)}
+                  className="bg-transparent border-none cursor-pointer text-blue-600 hover:text-blue-700"
+                >
+                  Edit CV
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => handleChange("resumeData", null)}

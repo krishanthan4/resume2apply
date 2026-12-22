@@ -6,6 +6,7 @@ import Job from "@/app/models/Job";
 import ResumeContent from "@/app/models/ResumeContent";
 import ExecutiveSummaryTemplate from "@/app/models/ExecutiveSummaryTemplate";
 import CoverLetterTemplate from "@/app/models/CoverLetterTemplate";
+import ResumeTemplate from "@/app/models/ResumeTemplate";
 import { requireAutomation } from "@/app/lib/automationAuth";
 import { GeminiProvider, AiUnavailableError } from "@/app/utils/ai/gemini";
 import type { AiProvider } from "@/app/utils/ai/provider";
@@ -14,6 +15,7 @@ import { validateSelection } from "@/app/utils/ai/selectionValidator";
 import { buildResumePayload } from "@/app/utils/buildResumePayload";
 import { dedupeKey } from "@/app/utils/automation/dedupe";
 import { buildTelegramForJob } from "@/app/utils/automation/telegram";
+import { ensureMatchingAssets } from "@/app/utils/ai/ensureTemplates";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -48,7 +50,8 @@ export async function POST(request: Request) {
   if (!resumeContent) return NextResponse.json({ status: "no_resume_content" }, { status: 409 });
   const execTemplates = await ExecutiveSummaryTemplate.find({ userId: auth.identity.userId }).lean();
   const coverTemplates = await CoverLetterTemplate.find({ userId: auth.identity.userId }).lean();
-  const profile = buildProfileDigest(resumeContent, execTemplates, coverTemplates);
+  const resumeTemplates = await ResumeTemplate.find({ userId: auth.identity.userId }).lean();
+  const profile = buildProfileDigest(resumeContent, execTemplates, coverTemplates, resumeTemplates);
   const provider: AiProvider = new GeminiProvider();
 
   let extracted;
@@ -63,8 +66,22 @@ export async function POST(request: Request) {
   if (extracted.confidence < 0.5 || !extracted.company || !extracted.position) return NextResponse.json({ status: "needs_info", extracted });
 
   const validated = validateSelection(extracted, profile, text);
-  const execTemplate = execTemplates.find((template: any) => String(template._id) === validated.selection.execSummaryId);
-  const coverTemplate = coverTemplates.find((template: any) => String(template._id) === validated.selection.coverLetterId);
+  let ensured;
+  try {
+    ensured = await ensureMatchingAssets({
+      userId: auth.identity.userId,
+      extracted: validated,
+      selection: validated.selection,
+      profile,
+      resumeContent,
+      provider,
+    });
+  } catch {
+    ensured = null;
+  }
+  const execTemplate = ensured?.execSummary || execTemplates.find((template: any) => String(template._id) === validated.selection.execSummaryId);
+  const coverTemplate = ensured?.coverLetter || coverTemplates.find((template: any) => String(template._id) === validated.selection.coverLetterId);
+  const resumeTemplate = ensured?.resumeTemplate || resumeTemplates.find((template: any) => String(template._id) === validated.selection.resumeTemplateId) || resumeTemplates.find((template: any) => template.isDefault) || resumeTemplates[0];
   const execText = execTemplate?.detailedSummary || execTemplate?.shortSummary || execTemplate?.content || "";
   const payload = buildResumePayload({
     resumeContent,
@@ -75,6 +92,7 @@ export async function POST(request: Request) {
     skillCategoryOrder: validated.selection.skillCategoryOrder,
     headline: validated.selection.headline,
     maxProjects: validated.selection.projectIds.length,
+    templateConfig: resumeTemplate?.config,
   });
 
   const key = dedupeKey(validated.company, validated.position, validated.applyEmail);
@@ -104,6 +122,10 @@ export async function POST(request: Request) {
     execSummaryName: execTemplate?.title,
     coverLetterName: coverTemplate?.name,
     projectNames,
+    resumeTemplateId: resumeTemplate?._id ? String(resumeTemplate._id) : undefined,
+    resumeTemplateName: resumeTemplate?.name,
+    generated: ensured?.generated || { resumeTemplate: false, execSummary: false, coverLetter: false },
+    warnings: ensured?.warnings || [],
   };
 
   try {

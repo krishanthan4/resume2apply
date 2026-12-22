@@ -32,6 +32,10 @@ export function buildTelegramForJob(job: any) {
   if (notes) lines.push(`Notes: ${notes}`);
   if (gaps.length) lines.push(`Gaps: ${gaps.join("; ")}`);
   lines.push(`Summary: ${escapeTelegram(execName)}; Cover letter: ${escapeTelegram(coverName)}`);
+  if (job.automation?.resumeTemplateName) lines.push(`Template: ${escapeTelegram(job.automation.resumeTemplateName)}${job.automation.generated?.resumeTemplate ? " (AI-generated)" : ""}`);
+  if (job.automation.generated?.execSummary) lines.push("AI-generated summary (review before use)");
+  if (job.automation.generated?.coverLetter) lines.push("AI-generated cover letter (review before use)");
+  for (const warning of job.automation?.warnings || []) lines.push(`Warning: ${escapeTelegram(warning)}`);
   if (projects.length) lines.push(`Projects: ${projects.map((value: string) => escapeTelegram(value)).join(", ")}`);
   lines.push(`Email subject: ${subject}`);
   lines.push(`Planned send time: ${planned.toISOString()}`);
@@ -43,6 +47,10 @@ export function buildTelegramForJob(job: any) {
     keyboard.push({ text: "✅ Schedule", callback_data: `d:a:${id}` }, { text: "⚡ Send now", callback_data: `d:n:${id}` }, { text: "❌ Skip", callback_data: `d:r:${id}` });
   } else {
     keyboard.push({ text: "❌ Skip", callback_data: `d:r:${id}` });
+  }
+  const baseUrl = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || "";
+  if (/^https:\/\//i.test(baseUrl)) {
+    keyboard.push({ text: "✏️ Edit CV", url: `${baseUrl}/dashboard/resume-design?jobId=${encodeURIComponent(id)}` });
   }
   keyboard.push({ text: "🔗 Open card", url: `${process.env.NEXT_PUBLIC_BASE_URL || ""}/dashboard/job-apply?openJob=${encodeURIComponent(id)}` });
   if (!email && job.automation?.applyUrl) keyboard.push({ text: "🔗 Apply link", url: job.automation.applyUrl });

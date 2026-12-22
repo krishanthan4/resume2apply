@@ -2,6 +2,9 @@ import dbConnect from "@/app/utils/mongodb";
 import ExecutiveSummaryTemplate from "@/app/models/ExecutiveSummaryTemplate";
 import CoverLetterTemplate from "@/app/models/CoverLetterTemplate";
 import { defaultExecutiveSummaryTemplates, defaultCoverLetterTemplates } from "@/app/utils/defaultData";
+import ResumeTemplate from "@/app/models/ResumeTemplate";
+import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
+import { sanitizeTemplateConfig } from "@/app/utils/resumeTemplateConfig";
 
 export async function seedUserDefaultData(userId: string) {
     try {
@@ -29,6 +32,21 @@ export async function seedUserDefaultData(userId: string) {
             }));
             await CoverLetterTemplate.insertMany(clsToCreate);
             console.log(`Seeded ${clsToCreate.length} cover letter templates for user ${userId}`);
+        }
+
+        // 3. Seed a general resume template
+        const templateCount = await ResumeTemplate.countDocuments({ userId });
+        if (templateCount === 0) {
+            await ResumeTemplate.create({
+                userId,
+                name: "General",
+                nameKey: "general",
+                description: "General-purpose resume layout",
+                keywords: ["general"],
+                isDefault: true,
+                source: "manual",
+                config: sanitizeTemplateConfig(defaultResumeConfig),
+            });
         }
 
         return { success: true };

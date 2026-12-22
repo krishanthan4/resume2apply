@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
 import { withoutTrailingSpace } from "@/app/components/resume-template/getEditorLines";
+import { sanitizeTemplateConfig, type TemplateConfig } from "@/app/utils/resumeTemplateConfig";
 
 function plainObject(value: any) {
   if (!value) return {};
@@ -18,6 +19,7 @@ export function buildResumePayload({
   skillCategoryOrder,
   headline,
   maxProjects,
+  templateConfig,
 }: {
   resumeContent: any;
   execSummaryText?: string;
@@ -27,20 +29,23 @@ export function buildResumePayload({
   skillCategoryOrder?: string[];
   headline?: string | null;
   maxProjects?: number;
+  templateConfig?: TemplateConfig;
 }) {
   const base = plainObject(resumeContent);
-  const merged = { ...base, ...defaultResumeConfig };
+  const templateStyle = sanitizeTemplateConfig(templateConfig);
+  const merged = { ...base, ...defaultResumeConfig, ...templateStyle };
 
   const projects = Array.isArray(base.projects) ? base.projects : [];
-  const projectIds = new Set(projectOrder || []);
-  const chosen = (projectOrder || [])
+  const effectiveProjectOrder = projectOrder || templateStyle.projectOrder || [];
+  const projectIds = new Set(effectiveProjectOrder);
+  const chosen = effectiveProjectOrder
     .map((id) => projects.find((project: any) => String(project._id) === String(id)))
     .filter(Boolean);
   const rest = projects.filter((project: any) => !projectIds.has(String(project._id)));
   merged.projects = [...chosen, ...rest];
 
   const skills = Array.isArray(base.skillsData) ? base.skillsData : [];
-  const categoryOrder = skillCategoryOrder || [];
+  const categoryOrder = skillCategoryOrder || templateStyle.skillCategoryOrder || [];
   const lowerOrder = categoryOrder.map((name) => name.toLowerCase());
   const orderedSkills = lowerOrder
     .map((name) => skills.find((skill: any) => String(skill.category).toLowerCase() === name))

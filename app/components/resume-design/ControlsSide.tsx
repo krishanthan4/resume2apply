@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Download, FileText, Loader2, Settings, X } from "lucide-react";
 import ReorderContent from "./ReorderContent";
 import ResumeBuilderTabs from "./ResumeBuilderTabs";
@@ -75,6 +76,8 @@ function ControlSide({
           <TemplatesTabContent 
             config={config} 
             setConfig={setConfig}
+            resumeData={resumeData}
+            setResumeData={setResumeData}
             execTemplates={execTemplates}
             refreshTemplates={refreshTemplates}
           />

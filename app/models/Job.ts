@@ -62,6 +62,14 @@ const JobSchema = new mongoose.Schema(
       execSummaryName: String,
       coverLetterName: String,
       projectNames: [String],
+      resumeTemplateId: { type: String },
+      resumeTemplateName: { type: String },
+      generated: {
+        resumeTemplate: { type: Boolean, default: false },
+        execSummary: { type: Boolean, default: false },
+        coverLetter: { type: Boolean, default: false },
+      },
+      warnings: [String],
     },
   },
   {

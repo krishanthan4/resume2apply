@@ -4,6 +4,28 @@ import dbConnect from "@/app/utils/mongodb";
 import Job from "@/app/models/Job";
 import { getSession } from "@/app/lib/auth";
 
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+    await dbConnect();
+    const { id } = await context.params;
+    const job = await Job.findOne({ _id: id, userId: session.userId });
+    if (!job) {
+      return NextResponse.json({ success: false, error: "Job not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, data: job });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to load job";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}
+
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }

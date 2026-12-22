@@ -1,4 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export const MATCH_THRESHOLD = 0.4;
+
+export function scoreTemplate(roleKeywords: string[], text: string): number {
+  const haystack = text.toLowerCase();
+  const keywords = Array.from(new Set(roleKeywords.map((keyword) => String(keyword).toLowerCase().trim()).filter(Boolean)));
+  if (keywords.length === 0) return 0;
+  return keywords.filter((keyword) => haystack.includes(keyword)).length / keywords.length;
+}
 import type { JobExtraction } from "./schema";
 
 export function validateSelection(
@@ -6,6 +14,14 @@ export function validateSelection(
   profile: any,
   sourceText: string
 ): JobExtraction & { emailSource: "text" | "image" } {
+  const templateIds = (profile.resumeTemplates || []).map((item: any) => String(item.id));
+  const template = (profile.resumeTemplates || []).find((item: any) => String(item.id) === String(extracted.selection.resumeTemplateId));
+  const roleKeywords = (extracted.roleKeywords || []).map((keyword) => String(keyword));
+  const templateScore = template ? scoreTemplate(roleKeywords, `${template.name} ${template.description} ${(template.keywords || []).join(" ")}`) : 0;
+  const validTemplateId = templateIds.includes(extracted.selection.resumeTemplateId) ? extracted.selection.resumeTemplateId : "";
+  const resumeTemplateMatch = validTemplateId && extracted.selection.resumeTemplateMatch === "strong" && templateScore >= MATCH_THRESHOLD
+    ? "strong" : validTemplateId ? "weak" : "none";
+
   const execIds = (profile.execSummaryTemplates || []).map((item: any) => String(item.id));
   const coverIds = (profile.coverLetterTemplates || []).map((item: any) => String(item.id));
   const projectIds = (profile.projects || []).map((item: any) => String(item.id));
@@ -60,6 +76,10 @@ export function validateSelection(
     subjectInstruction,
     selection: {
       ...extracted.selection,
+      resumeTemplateId: resumeTemplateMatch === "none" ? "" : validTemplateId,
+      resumeTemplateMatch,
+      execSummaryMatch: extracted.selection.execSummaryMatch === "strong" && execIds.includes(extracted.selection.execSummaryId) ? "strong" : extracted.selection.execSummaryMatch === "weak" ? "weak" : "none",
+      coverLetterMatch: extracted.selection.coverLetterMatch === "strong" && coverIds.includes(extracted.selection.coverLetterId) ? "strong" : extracted.selection.coverLetterMatch === "weak" ? "weak" : "none",
       execSummaryId: execId,
       coverLetterId: coverId,
       projectIds: validProjects,

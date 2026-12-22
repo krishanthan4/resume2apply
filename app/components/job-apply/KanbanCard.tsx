@@ -67,6 +67,9 @@ export default function KanbanCard({ job, onClick, onDragStart, onDragEnd }: Kan
 
       {/* Badges */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {Object.values(job.automation?.generated || {}).some(Boolean) && (
+          <div style={{ fontSize: 10, color: "#1d4ed8", background: "#eff6ff", border: "1px solid #bfdbfe", padding: "3px 7px", borderRadius: 5 }}>AI-generated</div>
+        )}
         {job.approvalStatus === "pending" && (
           <div style={{ fontSize: 10, color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", padding: "3px 7px", borderRadius: 5 }}>
             Awaiting approval
