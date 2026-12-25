@@ -58,7 +58,7 @@ export function buildResumePayload({
   merged.targetPosition = targetPosition || "";
   merged.jobTitle = headline || merged.jobTitle || "";
   const clampCount = maxProjects ?? chosen.length;
-  merged.maxProjects = Math.max(2, Math.min(4, clampCount));
+  merged.maxProjects = Math.max(4, Math.min(5, clampCount));
   merged.lineSpaces = withoutTrailingSpace(merged);
 
   return merged;

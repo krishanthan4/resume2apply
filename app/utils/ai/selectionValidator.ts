@@ -39,9 +39,12 @@ export function validateSelection(
   let validProjects = (extracted.selection.projectIds || [])
     .map((id) => String(id))
     .filter((id) => projectIds.includes(id) && !seen.has(id) && seen.add(id));
-  validProjects = validProjects.slice(0, 4);
-  if (validProjects.length < 2) {
-    validProjects = projectIds.slice(0, 2);
+  validProjects = validProjects.slice(0, 5);
+  if (validProjects.length < 5) {
+    for (const id of projectIds) {
+      if (!seen.has(id)) validProjects.push(id);
+      if (validProjects.length >= 5) break;
+    }
   }
 
   const seenCategories = new Set<string>();

@@ -78,6 +78,31 @@ export async function ensureMatchingAssets(input: {
       } catch {
         warnings.push("AI generation unavailable; used existing fallbacks.");
       }
+
+      const summaryValidation = bundle.execSummary ? validateGeneratedSummary(bundle.execSummary, profileFacts) : null;
+      const coverValidation = bundle.coverLetter ? validateGeneratedCoverLetter(bundle.coverLetter) : null;
+      const retryInstructions = {
+        execSummary: summaryValidation && !summaryValidation.ok ? summaryValidation.reason : undefined,
+        coverLetter: coverValidation && !coverValidation.ok ? coverValidation.reason : undefined,
+      };
+      if (input.provider.generateTemplates && (retryInstructions.execSummary || retryInstructions.coverLetter)) {
+        try {
+          const retryBundle = await input.provider.generateTemplates({
+            roleFamily,
+            roleKeywords: input.extracted.roleKeywords || [],
+            jobContext: String(input.extracted.jobDescription || "").slice(0, 1500),
+            profileFacts,
+            needsExecSummary: Boolean(retryInstructions.execSummary),
+            needsCoverLetter: Boolean(retryInstructions.coverLetter),
+            needsResumeTemplate: false,
+            retryInstructions,
+          });
+          if (retryBundle.execSummary) bundle.execSummary = retryBundle.execSummary;
+          if (retryBundle.coverLetter) bundle.coverLetter = retryBundle.coverLetter;
+        } catch {
+          // Keep the first draft so its validation warning can be reported below.
+        }
+      }
     }
   }
 
@@ -142,7 +167,7 @@ export async function ensureMatchingAssets(input: {
           isDefault: false,
           source: "ai",
           roleKey,
-          config: { ...baseConfig, projectOrder: selection.projectIds || baseConfig.projectOrder || [], skillCategoryOrder: selection.skillCategoryOrder || baseConfig.skillCategoryOrder || [], jobTitle: selection.headline || baseConfig.jobTitle || "", maxProjects: 4 },
+          config: { ...baseConfig, projectOrder: selection.projectIds || baseConfig.projectOrder || [], skillCategoryOrder: selection.skillCategoryOrder || baseConfig.skillCategoryOrder || [], jobTitle: selection.headline || baseConfig.jobTitle || "", maxProjects: 5 },
           execSummaryId: execSummary?._id || null,
           coverLetterId: coverLetter?._id || null,
         });

@@ -8,7 +8,7 @@ import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
 
 const allowedTopKeys = new Set([
   ...Object.keys(defaultResumeConfig),
-  "personalDetails","experience","projects","skillsData","education","generalExecutiveSummary",
+  "personalDetails","experiences","projects","skillsData","education","generalExecutiveSummary",
   "targetCompany","targetPosition","selectedExecutiveSummaryText","_id","createdAt","updatedAt"
 ]);
 
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     if (!mongoose.isValidObjectId(id)) return NextResponse.json({ success: false, error: "Invalid job id" }, { status: 400 });
 
-    const body = await request.json() as { customData?: unknown };
+    const body = await request.json() as { customData?: unknown; execSummaryId?: unknown };
     if (!body.customData || typeof body.customData !== "object" || Array.isArray(body.customData)) {
       return NextResponse.json({ success: false, error: "customData is required" }, { status: 400 });
     }
@@ -36,9 +36,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const style = sanitizeTemplateConfig(source);
     Object.assign(customData, style);
 
+    const update: Record<string, unknown> = {
+      "resumeData.customData": customData,
+      updatedAt: new Date(),
+    };
+    if (typeof body.execSummaryId === "string") update.execSummaryId = body.execSummaryId;
+
     const updated = await Job.findOneAndUpdate(
       { _id: id, userId: session.userId },
-      { $set: { "resumeData.customData": customData, updatedAt: new Date() } },
+      { $set: update },
       { new: true, runValidators: true }
     );
     if (!updated) return NextResponse.json({ success: false, error: "Job not found" }, { status: 404 });

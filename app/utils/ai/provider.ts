@@ -14,5 +14,5 @@ export interface GeneratedBundle {
 
 export interface AiProvider {
   extractAndSelect(input: AiProviderInput): Promise<JobExtraction>;
-  generateTemplates?(input: { roleFamily: string; roleKeywords: string[]; jobContext: string; profileFacts: unknown; needsExecSummary: boolean; needsCoverLetter: boolean; needsResumeTemplate: boolean }): Promise<GeneratedBundle>;
+  generateTemplates?(input: { roleFamily: string; roleKeywords: string[]; jobContext: string; profileFacts: unknown; needsExecSummary: boolean; needsCoverLetter: boolean; needsResumeTemplate: boolean; retryInstructions?: { execSummary?: string; coverLetter?: string } }): Promise<GeneratedBundle>;
 }

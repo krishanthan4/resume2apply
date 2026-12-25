@@ -48,7 +48,7 @@ function ResumeBuilder() {
             const customData = jobData.data?.resumeData?.customData;
             if (!customData || typeof customData !== "object") throw new Error("This job does not have a custom CV");
             const baseResume = { ...data.resumeData };
-            for (const key of ["personalDetails","experience","projects","skillsData","education","generalExecutiveSummary"] as const) {
+            for (const key of ["personalDetails","experiences","projects","skillsData","education","generalExecutiveSummary"] as const) {
               if (customData[key] !== undefined) baseResume[key] = customData[key];
             }
             setResumeData(baseResume);
@@ -223,7 +223,7 @@ function ResumeBuilder() {
     const response = await fetch(`/api/jobs/${jobId}/cv`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customData }),
+      body: JSON.stringify({ customData, execSummaryId: config.execTemplateId || "" }),
     });
     const data = await response.json();
     if (!data.success) {

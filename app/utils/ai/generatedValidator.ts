@@ -56,9 +56,12 @@ export function validateGeneratedSummary(raw: unknown, profileFacts: ProfileFact
   const shortText = sentenceTruncate(shortSummary, 220);
   const detailedText = sentenceTruncate(detailedSummary, 650);
   const profileText = JSON.stringify(profileFacts).toLowerCase();
-  const tokens = text.match(/[A-Z][A-Za-z0-9+#.-]{2,}/g) || [];
+  const tokens = text.matchAll(/[A-Z][A-Za-z0-9+#.-]{2,}/g);
   const generic = new Set(["CV","Developer","Engineer","Backend","Frontend","Full","Stack","Application","Company","Position","Professional","Experience","Technology","Systems"]);
-  for (const token of tokens) {
+  for (const match of tokens) {
+    const token = match[0];
+    const precedingText = text.slice(0, match.index);
+    if (!precedingText.trim() || /[.!?]\s*$/.test(precedingText)) continue;
     if (generic.has(token) || /^[A-Z][a-z]+$/.test(token) && /^(The|A|An|For|With|Based|Experienced|Professional|Strong|Dedicated)$/.test(token)) continue;
     if (!profileText.includes(token.toLowerCase())) return { ok: false, reason: `Summary names ungrounded technology or term: ${token}` };
   }

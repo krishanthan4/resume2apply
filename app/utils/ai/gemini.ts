@@ -55,13 +55,13 @@ export class GeminiProvider implements AiProvider {
     throw new AiUnavailableError(lastError instanceof Error ? lastError.message : "AI unavailable");
   }
 
-  async generateTemplates(input: { roleFamily: string; roleKeywords: string[]; jobContext: string; profileFacts: unknown; needsExecSummary: boolean; needsCoverLetter: boolean; needsResumeTemplate: boolean }) {
+  async generateTemplates(input: { roleFamily: string; roleKeywords: string[]; jobContext: string; profileFacts: unknown; needsExecSummary: boolean; needsCoverLetter: boolean; needsResumeTemplate: boolean; retryInstructions?: { execSummary?: string; coverLetter?: string } }) {
     const models = (process.env.GEMINI_MODELS || "gemini-2.5-flash,gemini-2.5-flash-lite")
       .split(",").map((model) => model.trim()).filter(Boolean);
     const profileFacts = input.profileFacts as Parameters<typeof buildExecSummaryUserPrompt>[2];
     const parts: { text: string }[] = [];
-    if (input.needsExecSummary) parts.push({ text: `${EXEC_SUMMARY_SYSTEM_PROMPT}\n\n${buildExecSummaryUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}` });
-    if (input.needsCoverLetter) parts.push({ text: `${COVER_LETTER_SYSTEM_PROMPT}\n\n${buildCoverLetterUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}` });
+    if (input.needsExecSummary) parts.push({ text: `${EXEC_SUMMARY_SYSTEM_PROMPT}\n\n${buildExecSummaryUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.execSummary ? `\n\nREVISION REQUIRED: ${input.retryInstructions.execSummary}` : ""}` });
+    if (input.needsCoverLetter) parts.push({ text: `${COVER_LETTER_SYSTEM_PROMPT}\n\n${buildCoverLetterUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.coverLetter ? `\n\nREVISION REQUIRED: ${input.retryInstructions.coverLetter}` : ""}` });
 
     for (const model of models) {
       try {

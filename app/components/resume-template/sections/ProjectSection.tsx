@@ -13,7 +13,7 @@ function ProjectSection({ styles, config, projectsLimit, projectBulletsEnabled, 
                 const achievements = projectBulletsLimit ? proj.description?.slice(0, projectBulletsLimit) : proj.description;
 
                 return (
-                  <View key={i} style={{marginBottom: 6}}>
+                  <View key={i} style={{marginBottom: 6}} wrap={false}>
                     <View style={styles.projectHeader}>
                       <Text style={styles.projectTitle}>{proj.title}</Text>
                       <View style={{flexDirection: 'row', gap: 6}}>
