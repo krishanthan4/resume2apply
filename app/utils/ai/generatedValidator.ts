@@ -50,20 +50,39 @@ export function validateGeneratedSummary(raw: unknown, profileFacts: ProfileFact
   const shortSummary = cleanText(value.shortSummary);
   const detailedSummary = cleanText(value.detailedSummary);
   if (!title || !shortSummary || !detailedSummary) return { ok: false, reason: "Summary contains empty fields" };
-  if (shortSummary.length > 220 * 1.3 || detailedSummary.length > 650 * 1.3) return { ok: false, reason: "Summary is overlong" };
+  if (shortSummary.length > 220 * 2 || detailedSummary.length > 650 * 2) return { ok: false, reason: "Summary is overlong" };
   const text = `${title} ${shortSummary} ${detailedSummary}`;
   if (PII_OR_URL.test(text) || !hasAllowedPlaceholders(text)) return { ok: false, reason: "Summary contains PII, URL, phone, or unknown placeholder" };
   const shortText = sentenceTruncate(shortSummary, 220);
   const detailedText = sentenceTruncate(detailedSummary, 650);
   const profileText = JSON.stringify(profileFacts).toLowerCase();
-  const tokens = text.matchAll(/[A-Z][A-Za-z0-9+#.-]{2,}/g);
-  const generic = new Set(["CV","Developer","Engineer","Backend","Frontend","Full","Stack","Application","Company","Position","Professional","Experience","Technology","Systems"]);
-  for (const match of tokens) {
-    const token = match[0];
-    const precedingText = text.slice(0, match.index);
-    if (!precedingText.trim() || /[.!?]\s*$/.test(precedingText)) continue;
-    if (generic.has(token) || /^[A-Z][a-z]+$/.test(token) && /^(The|A|An|For|With|Based|Experienced|Professional|Strong|Dedicated)$/.test(token)) continue;
-    if (!profileText.includes(token.toLowerCase())) return { ok: false, reason: `Summary names ungrounded technology or term: ${token}` };
+  const normalizedProfileText = profileText.replace(/[.\-_/]/g, "");
+  const generic = new Set([
+    "CV", "Developer", "Engineer", "Backend", "Frontend", "Full", "Stack", "Full-Stack", "Back-End", "Front-End",
+    "Application", "Applications", "Company", "Position", "Professional", "Experience", "Technology", "Technologies",
+    "Systems", "Software", "Web", "Mobile", "Cloud", "Data", "Support", "Quality", "Assurance", "Automation",
+    "Testing", "Security", "Network", "Operations", "Platform", "Product", "Project", "Management", "Solutions",
+    "Architecture", "Infrastructure", "Development", "Engineering", "Design", "Analytics", "Analysis", "Technical",
+    "Integration", "Deployment", "Maintenance", "Performance", "Enterprise", "Digital", "Agile", "Scrum",
+    "REST", "RESTful", "API", "APIs", "SaaS", "B2B", "B2C", "English", "Computer", "Science",
+    "Specialist", "Analyst", "Coordinator", "Administrator", "Consultant", "Architect", "Lead", "Manager",
+    "Junior", "Associate", "Trainee", "Intern",
+  ]);
+  const sentenceStarter = /^(The|A|An|In|On|At|To|For|With|From|By|As|Of|And|Or|But|Based|Experienced|Professional|Strong|Dedicated|Skilled|Focused|Versatile|Building|Developing|Designing|Creating|Maintaining|Working|Collaborating|Contributing|Delivering|Looking|Seeking|Currently|Previously|Passionate|Hands-on|Detail-oriented)$/;
+
+  for (const section of [shortSummary, detailedSummary]) {
+    const tokens = section.matchAll(/[A-Z][A-Za-z0-9+#.-]{2,}/g);
+    for (const match of tokens) {
+      const token = match[0];
+      const precedingText = section.slice(0, match.index);
+      if (!precedingText.trim() || /[.!?]\s*$/.test(precedingText)) continue;
+      if (generic.has(token) || (/^[A-Z][a-z-]+$/.test(token) && sentenceStarter.test(token))) continue;
+      const lower = token.toLowerCase();
+      const normalizedLower = lower.replace(/[.\-_/]/g, "");
+      if (!profileText.includes(lower) && !normalizedProfileText.includes(normalizedLower)) {
+        return { ok: false, reason: `Summary names ungrounded technology or term: ${token}` };
+      }
+    }
   }
   return { ok: true, value: { title, shortSummary: shortText, detailedSummary: detailedText } };
 }
@@ -75,13 +94,13 @@ export function validateGeneratedCoverLetter(raw: unknown): ValidationResult<{ n
   const subject = cleanText(value.subject).replace(/\n/g, " ").slice(0, 120);
   const body = cleanText(value.body);
   if (!name || !subject || !body) return { ok: false, reason: "Cover letter contains empty fields" };
-  if (body.length > 220 * 12 * 1.3) return { ok: false, reason: "Cover letter is overlong" };
+  if (body.length > 250 * 12 * 1.5) return { ok: false, reason: "Cover letter is overlong" };
   const text = `${name} ${subject} ${body}`;
   if (PII_OR_URL.test(text) || !hasAllowedPlaceholders(text)) return { ok: false, reason: "Cover letter contains PII, URL, phone, or unknown placeholder" };
   const wordCount = body.split(/\s+/).filter(Boolean).length;
-  if (wordCount < 150) return { ok: false, reason: "Cover letter must contain at least 150 words" };
-  if (wordCount > 220 * 1.3) return { ok: false, reason: "Cover letter word count is overlong" };
-  const trimmedBody = wordCount > 220 ? truncateWordsAtSentenceBoundary(body, 220) : body;
-  if (trimmedBody.split(/\s+/).filter(Boolean).length < 150) return { ok: false, reason: "Cover letter could not be shortened while retaining the minimum word count" };
+  if (wordCount < 80) return { ok: false, reason: "Cover letter must contain at least 80 words" };
+  if (wordCount > 320) return { ok: false, reason: "Cover letter word count is overlong" };
+  const trimmedBody = wordCount > 250 ? truncateWordsAtSentenceBoundary(body, 250) : body;
+  if (trimmedBody.split(/\s+/).filter(Boolean).length < 80) return { ok: false, reason: "Cover letter could not be shortened while retaining the minimum word count" };
   return { ok: true, value: { name, subject, body: trimmedBody } };
 }

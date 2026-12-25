@@ -76,7 +76,8 @@ export async function POST(request: Request) {
       resumeContent,
       provider,
     });
-  } catch {
+  } catch (error) {
+    console.error("ensureMatchingAssets failed:", error);
     ensured = null;
   }
   const execTemplate = ensured?.execSummary || execTemplates.find((template: any) => String(template._id) === validated.selection.execSummaryId);
@@ -139,7 +140,7 @@ export async function POST(request: Request) {
       jobDescription: validated.jobDescription,
       companyDetails: validated.companyDetails,
       jobPostedDate: new Date(),
-      execSummaryId: String(validated.selection.execSummaryId),
+      execSummaryId: execTemplate?._id ? String(execTemplate._id) : String(validated.selection.execSummaryId),
       coverLetterId: coverTemplate?._id,
       resumeData: { templateName: "detailed", customData: payload },
       automation,

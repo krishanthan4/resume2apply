@@ -1,8 +1,28 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import type { AiProvider, AiProviderInput } from "./provider";
 import { JobExtractionSchema, geminiResponseSchema, type JobExtraction } from "./schema";
 import { EXTRACTION_SYSTEM_PROMPT } from "./prompt";
 import { EXEC_SUMMARY_SYSTEM_PROMPT, COVER_LETTER_SYSTEM_PROMPT, buildExecSummaryUserPrompt, buildCoverLetterUserPrompt } from "./generatePrompts";
+
+const execSummaryResponseSchema: Schema = {
+  type: Type.OBJECT,
+  required: ["title", "shortSummary", "detailedSummary"],
+  properties: {
+    title: { type: Type.STRING },
+    shortSummary: { type: Type.STRING },
+    detailedSummary: { type: Type.STRING },
+  },
+};
+
+const coverLetterResponseSchema: Schema = {
+  type: Type.OBJECT,
+  required: ["name", "subject", "body"],
+  properties: {
+    name: { type: Type.STRING },
+    subject: { type: Type.STRING },
+    body: { type: Type.STRING },
+  },
+};
 
 export class AiUnavailableError extends Error {
   constructor(message = "AI unavailable") { super(message); this.name = "AiUnavailableError"; }
@@ -59,23 +79,39 @@ export class GeminiProvider implements AiProvider {
     const models = (process.env.GEMINI_MODELS || "gemini-2.5-flash,gemini-2.5-flash-lite")
       .split(",").map((model) => model.trim()).filter(Boolean);
     const profileFacts = input.profileFacts as Parameters<typeof buildExecSummaryUserPrompt>[2];
-    const parts: { text: string }[] = [];
-    if (input.needsExecSummary) parts.push({ text: `${EXEC_SUMMARY_SYSTEM_PROMPT}\n\n${buildExecSummaryUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.execSummary ? `\n\nREVISION REQUIRED: ${input.retryInstructions.execSummary}` : ""}` });
-    if (input.needsCoverLetter) parts.push({ text: `${COVER_LETTER_SYSTEM_PROMPT}\n\n${buildCoverLetterUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.coverLetter ? `\n\nREVISION REQUIRED: ${input.retryInstructions.coverLetter}` : ""}` });
+    const tasks: Array<{ key: "execSummary" | "coverLetter"; text: string; schema: Schema }> = [];
+    if (input.needsExecSummary) {
+      tasks.push({
+        key: "execSummary",
+        text: `${EXEC_SUMMARY_SYSTEM_PROMPT}\n\n${buildExecSummaryUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.execSummary ? `\n\nREVISION REQUIRED: ${input.retryInstructions.execSummary}` : ""}`,
+        schema: execSummaryResponseSchema,
+      });
+    }
+    if (input.needsCoverLetter) {
+      tasks.push({
+        key: "coverLetter",
+        text: `${COVER_LETTER_SYSTEM_PROMPT}\n\n${buildCoverLetterUserPrompt(input.roleFamily, input.roleKeywords, profileFacts, input.jobContext)}${input.retryInstructions?.coverLetter ? `\n\nREVISION REQUIRED: ${input.retryInstructions.coverLetter}` : ""}`,
+        schema: coverLetterResponseSchema,
+      });
+    }
+    if (tasks.length === 0) return {};
 
     for (const model of models) {
       try {
-        const result: Record<string, unknown> = {};
-        for (const part of parts) {
+        const entries = await Promise.all(tasks.map(async (task) => {
           const response = await this.ai.models.generateContent({
             model,
-            contents: [{ role: "user", parts: [part] }],
-            config: { temperature: 0.2, responseMimeType: "application/json", abortSignal: AbortSignal.timeout(40000) },
+            contents: [{ role: "user", parts: [{ text: task.text }] }],
+            config: { temperature: 0.2, responseMimeType: "application/json", responseSchema: task.schema, abortSignal: AbortSignal.timeout(40000) },
           });
-          if (!response.text) continue;
-          const parsed = JSON.parse(response.text) as Record<string, unknown>;
-          if (input.needsExecSummary && "detailedSummary" in parsed) Object.assign(result, { execSummary: parsed });
-          if (input.needsCoverLetter && "body" in parsed) Object.assign(result, { coverLetter: parsed });
+          if (!response.text) return null;
+          const raw = JSON.parse(response.text) as unknown;
+          const parsed = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | undefined;
+          return parsed ? [task.key, parsed] as const : null;
+        }));
+        const result: Record<string, unknown> = {};
+        for (const entry of entries) {
+          if (entry) result[entry[0]] = entry[1];
         }
         return result;
       } catch {
