@@ -3,8 +3,8 @@ export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: 
 export type ProfileFacts = {
   currentJobTitle: string;
   skillCategories: Array<{ category: string; skills: string[] }>;
-  projects: Array<{ title: string; techStack: string }>;
-  experience: Array<{ title: string; achievements: string[] }>;
+  projects: Array<{ title: string; techStack: string; highlights?: string[] }>;
+  experience: Array<{ title: string; company?: string; achievements: string[] }>;
 };
 
 const PII_OR_URL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|https?:\/\/|www\.|\b(?:\+?\d[\d ()-]{7,}\d)\b/i;

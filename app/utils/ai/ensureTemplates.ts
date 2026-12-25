@@ -49,8 +49,16 @@ export async function ensureMatchingAssets(input: {
   const profileFacts: ProfileFacts = {
     currentJobTitle: String(input.resumeContent?.personalDetails?.jobTitle || ""),
     skillCategories: (input.resumeContent?.skillsData || []).map((item: any) => ({ category: String(item.category || ""), skills: Array.isArray(item.skills) ? item.skills.map(String) : [] })),
-    projects: (input.resumeContent?.projects || []).map((item: any) => ({ title: String(item.title || ""), techStack: String(item.techStack || "") })),
-    experience: (input.resumeContent?.experience || []).map((item: any) => ({ title: String(item.title || ""), achievements: Array.isArray(item.description) ? item.description.slice(0, 2).map(String) : [] })),
+    projects: (input.resumeContent?.projects || []).map((item: any) => ({
+      title: String(item.title || ""),
+      techStack: String(item.techStack || ""),
+      highlights: Array.isArray(item.description) ? item.description.slice(0, 2).map((bullet: unknown) => String(bullet).slice(0, 200)) : [],
+    })),
+    experience: (input.resumeContent?.experience || []).map((item: any) => ({
+      title: String(item.title || ""),
+      ...(item.company ? { company: String(item.company) } : {}),
+      achievements: Array.isArray(item.description) ? item.description.slice(0, 3).map((bullet: unknown) => String(bullet).slice(0, 200)) : [],
+    })),
   };
 
   let bundle: GeneratedBundle = {};

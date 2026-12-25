@@ -102,7 +102,7 @@ export class GeminiProvider implements AiProvider {
           const response = await this.ai.models.generateContent({
             model,
             contents: [{ role: "user", parts: [{ text: task.text }] }],
-            config: { temperature: 0.2, responseMimeType: "application/json", responseSchema: task.schema, abortSignal: AbortSignal.timeout(40000) },
+            config: { temperature: 0.55, responseMimeType: "application/json", responseSchema: task.schema, abortSignal: AbortSignal.timeout(40000) },
           });
           if (!response.text) return null;
           const raw = JSON.parse(response.text) as unknown;
