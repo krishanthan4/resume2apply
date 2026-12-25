@@ -48,7 +48,7 @@ function ResumeBuilder() {
             const customData = jobData.data?.resumeData?.customData;
             if (!customData || typeof customData !== "object") throw new Error("This job does not have a custom CV");
             const baseResume = { ...data.resumeData };
-            for (const key of ["personalDetails","experiences","projects","skillsData","education","generalExecutiveSummary"] as const) {
+            for (const key of ["personalDetails","experiences","projects","skillsData","educations","generalExecutiveSummary"] as const) {
               if (customData[key] !== undefined) baseResume[key] = customData[key];
             }
             setResumeData(baseResume);

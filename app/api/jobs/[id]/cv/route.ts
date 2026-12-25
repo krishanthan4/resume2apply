@@ -8,7 +8,7 @@ import { defaultResumeConfig } from "@/app/utils/resumeDefaults";
 
 const allowedTopKeys = new Set([
   ...Object.keys(defaultResumeConfig),
-  "personalDetails","experiences","projects","skillsData","education","generalExecutiveSummary",
+  "personalDetails","experiences","projects","skillsData","educations","generalExecutiveSummary",
   "targetCompany","targetPosition","selectedExecutiveSummaryText","_id","createdAt","updatedAt"
 ]);
 
