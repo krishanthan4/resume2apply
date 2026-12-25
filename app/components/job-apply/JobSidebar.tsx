@@ -4,7 +4,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { X, Mail, CalendarClock, FileText } from "lucide-react";
+import { X, Mail, CalendarClock, FileText, Eye } from "lucide-react";
 import { Label, Select, Input } from "@/app/components/ui";
 
 export default function JobSidebar({
@@ -17,6 +17,7 @@ export default function JobSidebar({
   customTime,
   setCustomTime,
   isSending,
+  isPreparingPreview,
   handleSendEmail,
   isCancelling,
   handleCancelEmail,
@@ -283,18 +284,14 @@ export default function JobSidebar({
         <button
           onClick={handleSendEmail}
           disabled={
-            isSending ||
+            isSending || isPreparingPreview ||
             !formData.companyEmail ||
             (scheduleOption === "custom" && !customTime)
           }
           className="w-full py-2.5 bg-blue-600 text-white border-none rounded-lg text-[13px] font-semibold cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:bg-zinc-300 disabled:cursor-not-allowed hover:bg-blue-700"
         >
-          {scheduleOption === "immediate" ? <Mail size={14} /> : <CalendarClock size={14} />}
-          {isSending
-            ? "Processing…"
-            : scheduleOption === "immediate"
-              ? "Send now"
-              : "Schedule email"}
+          {isPreparingPreview ? <Eye size={14} /> : scheduleOption === "immediate" ? <Mail size={14} /> : <CalendarClock size={14} />}
+          {isPreparingPreview ? "Preparing preview…" : "Preview email"}
         </button>
 
         {formData.scheduledEmailDate && (

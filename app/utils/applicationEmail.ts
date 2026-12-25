@@ -89,8 +89,10 @@ export async function buildApplicationEmail(job: any, user: any): Promise<{ subj
         finalFileName = `${String(userName).replace(/\s+/g, "_")}__${String(job.companyName).replace(/\s+/g, "_")}__resume.pdf`;
       }
       attachments.push({ filename: finalFileName, content: pdf.toString("base64") });
+      if (!attachments.length) throw new Error("CV attachment was not created");
     } catch (error) {
       console.error("PDF attachment preparation failed:", error);
+      throw new ApplicationEmailError("Could not generate the CV attachment. Email was not sent.", "attachment_failed");
     }
   }
 

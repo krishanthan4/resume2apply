@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Save, Trash2 } from "lucide-react";
+import { X, Save, Trash2, Paperclip, Eye, Send } from "lucide-react";
 import { toast } from "sonner";
 import JobMainInfo from "./JobMainInfo";
 import JobSidebar from "./JobSidebar";
@@ -24,6 +24,8 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
   const [scheduleOption, setScheduleOption] = useState<"smart" | "immediate" | "custom">("smart");
   const [customTime, setCustomTime] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isPreparingPreview, setIsPreparingPreview] = useState(false);
+  const [emailPreview, setEmailPreview] = useState<any>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isFetchingContacts, setIsFetchingContacts] = useState(false);
   const [isTailoring, setIsTailoring] = useState(false);
@@ -118,20 +120,46 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
     finally { setIsSaving(false); }
   };
 
-  const handleSendEmail = async () => {
+  const handlePreviewEmail = async () => {
     if (!userConnection?.provider || userConnection.provider === 'none') {
       toast.error("Please connect your Gmail or Outlook account in Settings before sending emails.");
       router.push("/dashboard/settings");
       return;
     }
 
+    setIsPreparingPreview(true);
+    try {
+      const res = await fetch(`/api/jobs/${job._id}/preview-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          scheduleOption,
+          customTime: scheduleOption === "custom" ? customTime : null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Could not prepare email preview");
+      setEmailPreview(json.data);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not prepare email preview.");
+    } finally {
+      setIsPreparingPreview(false);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    if (!emailPreview) return;
     setIsSending(true);
     try {
-      await fetch(`/api/jobs/${job._id}`, {
+      const saveRes = await fetch(`/api/jobs/${job._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
+      const saveJson = await saveRes.json();
+      if (!saveRes.ok || !saveJson.success) throw new Error(saveJson.error || "Could not save application changes");
+
       const res = await fetch(`/api/jobs/${job._id}/send-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -144,14 +172,14 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
         }),
       });
       const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Email action failed");
       if (json.success) {
         toast.success(scheduleOption === "immediate" ? "Email sent!" : `Scheduled for ${new Date(json.scheduledTime).toLocaleString()}`);
         onUpdate(json.data);
+        setEmailPreview(null);
         onClose();
-      } else {
-        toast.error("Error: " + json.error);
       }
-    } catch (e) { toast.error("Something went wrong"); }
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Something went wrong"); }
     finally { setIsSending(false); }
   };
 
@@ -283,7 +311,8 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
               customTime={customTime}
               setCustomTime={setCustomTime}
               isSending={isSending}
-              handleSendEmail={handleSendEmail}
+              handleSendEmail={handlePreviewEmail}
+              isPreparingPreview={isPreparingPreview}
               isCancelling={isCancelling}
               handleCancelEmail={handleCancelEmail}
               isTailoring={isTailoring}
@@ -332,6 +361,60 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
         confirmText="Delete Application"
         isDestructive={true}
       />
+
+      {emailPreview && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3 sm:p-6" onClick={(event) => event.target === event.currentTarget && setEmailPreview(null)}>
+          <section className="flex max-h-[94vh] w-full max-w-[860px] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl">
+            <header className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+              <div>
+                <h2 className="text-[15px] font-semibold text-zinc-900">Review email</h2>
+                <p className="mt-0.5 text-xs text-zinc-500">Check the message and attachment before it leaves your account.</p>
+              </div>
+              <button type="button" onClick={() => setEmailPreview(null)} aria-label="Close email preview" className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">
+                <X size={18} />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-50 p-4 sm:p-6">
+              <div className="mx-auto max-w-[720px] overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                <div className="border-b border-zinc-100 px-5 py-4 text-[13px]">
+                  <div className="grid grid-cols-[64px_1fr] gap-x-3 gap-y-2">
+                    <span className="text-zinc-400">From</span><span className="break-all text-zinc-700">{emailPreview.from}</span>
+                    <span className="text-zinc-400">To</span><span className="break-all text-zinc-700">{emailPreview.to}</span>
+                    <span className="text-zinc-400">Subject</span><span className="font-medium text-zinc-900">{emailPreview.subject}</span>
+                    {emailPreview.scheduledTime && <><span className="text-zinc-400">Send</span><span className="text-zinc-700">{new Date(emailPreview.scheduledTime).toLocaleString()}</span></>}
+                  </div>
+                </div>
+                <iframe title="Email body preview" sandbox="" srcDoc={emailPreview.html} className="min-h-[250px] w-full border-0 bg-white px-5 py-4" />
+                <div className="border-t border-zinc-100 px-5 py-3">
+                  <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase text-zinc-500"><Paperclip size={13} /> Attachments</h3>
+                  {emailPreview.attachments.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {emailPreview.attachments.map((attachment: any) => {
+                        const href = `data:${attachment.contentType};base64,${attachment.content}`;
+                        return (
+                          <div key={attachment.filename} className="flex min-w-0 items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
+                            <Paperclip size={14} className="shrink-0 text-zinc-500" />
+                            <span className="max-w-[220px] truncate font-medium text-zinc-700">{attachment.filename}</span>
+                            <a href={href} target="_blank" rel="noreferrer" aria-label={`Preview ${attachment.filename}`} title="Open attachment" className="ml-1 text-blue-600 hover:text-blue-800"><Eye size={14} /></a>
+                            <a href={href} download={attachment.filename} aria-label={`Download ${attachment.filename}`} title="Download attachment" className="text-blue-600 hover:text-blue-800"><Save size={14} /></a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : <p className="text-xs text-red-600">No CV attachment will be sent.</p>}
+                </div>
+              </div>
+            </div>
+            <footer className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <button type="button" onClick={() => setEmailPreview(null)} className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Back to edit</button>
+              <Button onClick={handleSendEmail} disabled={isSending || !emailPreview.attachments.length} className="flex items-center justify-center gap-2">
+                <Send size={14} />
+                {isSending ? "Processing…" : scheduleOption === "immediate" ? "Confirm and send" : "Confirm and schedule"}
+              </Button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
