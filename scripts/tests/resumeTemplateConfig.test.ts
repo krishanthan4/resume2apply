@@ -7,6 +7,9 @@ assert.equal("borderColor" in sanitized, false);
 assert.equal("enableIcons" in sanitized, false);
 assert.deepEqual((sanitized.projectOrder || []), ["p2", "p1"]);
 assert.equal((sanitized.jobTitle as string).length, 60);
+assert.equal(sanitizeTemplateConfig({ maxProjects: 1 }).maxProjects, 1);
+assert.equal(sanitizeTemplateConfig({ maxProjects: 7 }).maxProjects, 7);
+assert.equal(sanitizeTemplateConfig({ maxProjects: 12 }).maxProjects, 10);
 
 const projects = [{ _id: "p1", title: "One" }, { _id: "p2", title: "Two" }, { _id: "p3", title: "Three" }];
 const skills = [{ category: "Backend", items: ["Java"] }, { category: "Frontend", items: ["React"] }];
@@ -16,5 +19,6 @@ const applied = applyTemplateConfig({ config: { ...captured, projectOrder: ["p2"
 assert.deepEqual((applied.resumeData.projects as Array<{_id:string}>).map((item) => item._id), ["p2", "p3", "p1"]);
 assert.equal(resumeData.projects[0]._id, "p1");
 assert.equal(applied.config.maxProjects, 3);
+assert.equal(applyTemplateConfig({ config: { maxProjects: 7 } }, resumeData, {}).config.maxProjects, 7);
 
 console.log("resumeTemplateConfig tests passed");

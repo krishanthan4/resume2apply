@@ -183,6 +183,26 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
     finally { setIsSending(false); }
   };
 
+  const openEmailAttachment = (attachment: { contentType?: string; content: string }) => {
+    try {
+      const binary = atob(attachment.content.replace(/\s/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      const blob = new Blob([bytes], { type: attachment.contentType || "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      toast.error("Could not preview this attachment. Try downloading it instead.");
+    }
+  };
+
   const handleCancelEmail = async () => {
     if (!formData.resendEmailId) return;
     setIsCancelling(true);
@@ -395,7 +415,7 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
                           <div key={attachment.filename} className="flex min-w-0 items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
                             <Paperclip size={14} className="shrink-0 text-zinc-500" />
                             <span className="max-w-[220px] truncate font-medium text-zinc-700">{attachment.filename}</span>
-                            <a href={href} target="_blank" rel="noreferrer" aria-label={`Preview ${attachment.filename}`} title="Open attachment" className="ml-1 text-blue-600 hover:text-blue-800"><Eye size={14} /></a>
+                            <button type="button" onClick={() => openEmailAttachment(attachment)} aria-label={`Preview ${attachment.filename}`} title="Open attachment" className="ml-1 text-blue-600 hover:text-blue-800"><Eye size={14} /></button>
                             <a href={href} download={attachment.filename} aria-label={`Download ${attachment.filename}`} title="Download attachment" className="text-blue-600 hover:text-blue-800"><Save size={14} /></a>
                           </div>
                         );

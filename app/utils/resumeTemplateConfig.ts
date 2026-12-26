@@ -47,8 +47,8 @@ export function sanitizeTemplateConfig(input: unknown): TemplateConfig {
     const value = source[key];
     if (NUMBER_KEYS.has(key)) {
       if (typeof value === "number" && Number.isFinite(value)) {
-        const min = key === "maxProjects" ? 2 : 0;
-        const max = key === "maxProjects" ? 4 : key.startsWith("fontSize") ? 30 : 1000;
+        const min = key === "maxProjects" ? 1 : 0;
+        const max = key === "maxProjects" ? 10 : key.startsWith("fontSize") ? 30 : 1000;
         safe[key] = Math.max(min, Math.min(max, value));
       }
     } else if (BOOLEAN_KEYS.has(key)) {
@@ -63,7 +63,7 @@ export function sanitizeTemplateConfig(input: unknown): TemplateConfig {
   }
   if (typeof source.jobTitle === "string") safe.jobTitle = source.jobTitle.slice(0, 60);
   if (typeof source.maxProjects === "number" && Number.isFinite(source.maxProjects)) {
-    safe.maxProjects = Math.max(2, Math.min(4, Math.round(source.maxProjects)));
+    safe.maxProjects = Math.max(1, Math.min(10, Math.round(source.maxProjects)));
   }
   for (const key of ["projectOrder","hiddenProjectIds","skillCategoryOrder"] as const) {
     if (key in source) safe[key] = stringArray(source[key], key === "projectOrder" ? 100 : 100);
@@ -98,6 +98,5 @@ export function applyTemplateConfig(template: { config?: unknown } | null, resum
   if (Array.isArray(resumeData.skillsData)) {
     nextResume.skillsData = reorderByIds(resumeData.skillsData as Array<Record<string, unknown>>, safe.skillCategoryOrder || [], (skill) => String(skill.category || ""));
   }
-  if (typeof safe.maxProjects === "number") config.maxProjects = Math.max(2, Math.min(4, safe.maxProjects));
   return { config, resumeData: nextResume };
 }

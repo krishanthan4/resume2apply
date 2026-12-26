@@ -28,11 +28,11 @@ export default function StylesTabContent({ config, setConfig }: StylesTabContent
               lineHeightBase: 1.3,
               subTitlesSpaceBottom: 2,
               textBulletSpace: 1,
-              headerNameMarginBottom: 3,
-              sectionTitleBoxMarginTop: 8,
-              sectionTitleBoxMarginBottom: 5,
-              sectionTitleBoxPaddingTop: 8,
-              titleColor: "#000000",
+              headerNameMarginBottom: 2,
+              sectionTitleBoxMarginTop: 2,
+              sectionTitleBoxMarginBottom: 4,
+              sectionTitleBoxPaddingTop: 6,
+              titleColor: "#006bbd",
               maxExperienceBullets: undefined,
               maxProjectBullets: undefined
           })} 
