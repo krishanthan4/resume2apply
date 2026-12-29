@@ -29,6 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       companyName: String(body.companyName ?? job.companyName),
       appliedJobPosition: String(body.appliedJobPosition ?? job.appliedJobPosition),
       companyEmail: String(body.companyEmail),
+      emailSubject: typeof body.emailSubject === "string" ? body.emailSubject : job.emailSubject,
       coverLetterId: body.coverLetterId ?? job.coverLetterId ?? "",
       resumeFileName: String(body.resumeFileName || ""),
       cvAttachment: body.cvAttachment || undefined,

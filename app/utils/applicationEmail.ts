@@ -56,6 +56,9 @@ export async function buildApplicationEmail(job: any, user: any): Promise<{ subj
   if (job.automation?.subjectOverride) {
     subject = String(job.automation.subjectOverride).replace(/[\r\n]+/g, " ").slice(0, 150);
   }
+  if (typeof job.emailSubject === "string" && job.emailSubject.trim()) {
+    subject = job.emailSubject.replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+  }
 
   const attachments: any[] = [];
   const userName = user?.name || "Candidate";

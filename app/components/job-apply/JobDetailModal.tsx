@@ -150,12 +150,17 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
 
   const handleSendEmail = async () => {
     if (!emailPreview) return;
+    const emailSubject = String(emailPreview.subject || "").replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+    if (!emailSubject) {
+      toast.error("Add a subject before sending this email.");
+      return;
+    }
     setIsSending(true);
     try {
       const saveRes = await fetch(`/api/jobs/${job._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, emailSubject }),
       });
       const saveJson = await saveRes.json();
       if (!saveRes.ok || !saveJson.success) throw new Error(saveJson.error || "Could not save application changes");
@@ -169,6 +174,7 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
           coverLetterId: formData.coverLetterId,
           resumeFileName: formData.resumeFileName,
           cvAttachment: formData.cvAttachment,
+          emailSubject,
         }),
       });
       const json = await res.json();
@@ -400,7 +406,17 @@ export default function JobDetailModal({ job, onClose, onUpdate }: JobDetailModa
                   <div className="grid grid-cols-[64px_1fr] gap-x-3 gap-y-2">
                     <span className="text-zinc-400">From</span><span className="break-all text-zinc-700">{emailPreview.from}</span>
                     <span className="text-zinc-400">To</span><span className="break-all text-zinc-700">{emailPreview.to}</span>
-                    <span className="text-zinc-400">Subject</span><span className="font-medium text-zinc-900">{emailPreview.subject}</span>
+                    <label htmlFor="email-subject" className="text-zinc-400">Subject</label>
+                    <input
+                      id="email-subject"
+                      value={emailPreview.subject}
+                      maxLength={150}
+                      onChange={(event) => {
+                        setEmailPreview((preview: any) => ({ ...preview, subject: event.target.value }));
+                        handleChange("emailSubject", event.target.value);
+                      }}
+                      className="min-w-0 border-b border-zinc-300 bg-transparent font-medium text-zinc-900 outline-none focus:border-blue-500"
+                    />
                     {emailPreview.scheduledTime && <><span className="text-zinc-400">Send</span><span className="text-zinc-700">{new Date(emailPreview.scheduledTime).toLocaleString()}</span></>}
                   </div>
                 </div>

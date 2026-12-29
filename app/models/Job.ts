@@ -13,6 +13,7 @@ const JobSchema = new mongoose.Schema(
     companyName: { type: String, required: true },
     companyEmail: { type: String },
     appliedJobPosition: { type: String, required: true },
+    emailSubject: { type: String, maxlength: 150 },
     status: {
       type: String,
       enum: ["willing_to_apply", "applied", "in_progress", "rejected"],

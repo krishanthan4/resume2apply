@@ -19,6 +19,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (body.coverLetterId) job.coverLetterId = body.coverLetterId;
     if (body.resumeFileName) job.resumeFileName = body.resumeFileName;
     if (body.cvAttachment) job.cvAttachment = body.cvAttachment;
+    if (typeof body.emailSubject === "string") {
+      job.emailSubject = body.emailSubject.replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+    }
 
     const mode = body.sendImmediately ? "now" : body.customScheduleTime ? "custom" : "smart";
     const result = await scheduleApplicationEmail({
